@@ -3,7 +3,7 @@ import type { MissedText } from "../models/phone";
 import { badgeCount, formatAgo, groupMissedTexts } from "./missedTexts";
 
 function text(id: number, title: string, body: string, receivedAt: string, photoUrl: string | null = null): MissedText {
-  return { id, title, body, receivedAt, photoUrl };
+  return { id, title, body, receivedAt, photoUrl, kind: "text" };
 }
 
 describe("groupMissedTexts", () => {

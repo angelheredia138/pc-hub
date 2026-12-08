@@ -60,6 +60,42 @@ sed -i 's/emit_dismiss_notification(notification\.id)/emit_dismiss_notification(
 grep -q 'emit_dismiss_notification((self.id + notification.id) % UINT_MAX)' "$DEVICE_COMM" \
     || { echo "Could not patch $DEVICE_COMM; has ancs4linux changed?" >&2; exit 1; }
 
+# ANCS gives every notification a category (1 = incoming call, 2 = missed call, ...) but
+# ancs4linux drops it, so a ringing phone looked like any other app's notification. Keep
+# each notification's category and pass it on as "category_id" in ShowNotification.
+step "Patching ancs4linux to pass on categories"
+python3 - "$SRC/ancs4linux" <<'PY'
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+
+
+def patch(path: str, old: str, new: str) -> None:
+    file = root / path
+    text = file.read_text()
+    if text.count(old) != 1:
+        sys.exit(f"Could not patch {file}; has ancs4linux changed?")
+    file.write_text(text.replace(old, new))
+
+
+patch("common/apis.py",
+      "    negative_action: Optional[str]\n",
+      "    negative_action: Optional[str]\n    category_id: int = 0\n")
+patch("observer/device_comm.py",
+      "        self.known_app_names: Dict[str, str] = dict()\n",
+      "        self.known_app_names: Dict[str, str] = dict()\n"
+      "        self.categories: Dict[int, int] = dict()\n")
+patch("observer/device_comm.py",
+      "        notification = Notification.parse(changes[\"Value\"].unpack())\n",
+      "        notification = Notification.parse(changes[\"Value\"].unpack())\n"
+      "        self.categories[notification.id] = bytearray(changes[\"Value\"].unpack())[2]\n")
+patch("observer/device_comm.py",
+      "                negative_action=attrs.negative_action,\n",
+      "                negative_action=attrs.negative_action,\n"
+      "                category_id=self.categories.get(attrs.id, 0),\n")
+PY
+
 # ancs4linux asks for PyGObject 3.50, which needs a newer GLib than Debian 12 has. The
 # Pi's own PyGObject (3.42) runs it fine, so the virtualenv reuses it and the package is
 # installed without its pinned dependencies.
@@ -67,7 +103,7 @@ step "Installing ancs4linux into $VENV"
 if [ ! -x "$VENV/bin/python" ]; then
     python3 -m venv --system-site-packages "$VENV"
 fi
-"$VENV/bin/pip" install -q --no-deps --upgrade "$SRC"
+"$VENV/bin/pip" install -q --no-deps --upgrade --force-reinstall "$SRC"
 "$VENV/bin/pip" install -q "dasbus>=1.7,<2" "typer>=0.15,<1"
 ln -sfn "$VENV/bin/ancs4linux-ctl" /usr/local/bin/ancs4linux-ctl
 

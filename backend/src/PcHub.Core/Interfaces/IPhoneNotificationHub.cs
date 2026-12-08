@@ -19,14 +19,17 @@ namespace PcHub.Core.Interfaces;
 public interface IPhoneNotificationHub
 {
     /// <summary>
-    /// Shows a notification, if it comes from an allowed app.
+    /// Shows a notification, if it comes from an allowed app or is a call. An incoming
+    /// call becomes the ringing call (until the phone dismisses it); a missed call is
+    /// shown and remembered like a text.
     /// </summary>
     /// <returns>Whether it was shown (false when its app is filtered out).</returns>
     bool Show(PhoneNotificationRequest request);
 
     /// <summary>
     /// Tells every screen the phone dismissed a notification, and drops its texts from the
-    /// missed list (it was read or cleared on the phone).
+    /// missed list (it was read or cleared on the phone). For the ringing call, it means
+    /// the ringing stopped: answered, declined, or the caller gave up.
     /// </summary>
     void Dismiss(uint id);
 
@@ -37,8 +40,15 @@ public interface IPhoneNotificationHub
     void ClearMissed();
 
     /// <summary>
-    /// Starts receiving events, beginning with the current missed texts. Dispose the
-    /// subscription to stop.
+    /// The phone's Bluetooth object for the call ringing now, so an answer or decline can
+    /// be sent to it; null when that call isn't ringing (any more).
+    /// </summary>
+    /// <param name="callId">The call's notification id.</param>
+    string? RingingDevice(uint callId);
+
+    /// <summary>
+    /// Starts receiving events, beginning with the current missed texts, then the call
+    /// ringing now if there is one. Dispose the subscription to stop.
     /// </summary>
     IPhoneEventSubscription Subscribe();
 }

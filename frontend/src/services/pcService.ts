@@ -28,11 +28,6 @@ async function command(
   }
 }
 
-/** A URL the kiosk can load the artwork from. */
-export function artworkSrc(path: string): string {
-  return `${API_BASE}${path}`;
-}
-
 /** Sets the PC's master volume (0–100). */
 export function setVolume(volume: number): Promise<void> {
   return command(`/api/pc/audio/volume?value=${Math.round(volume)}`, "PUT", "Failed to change the PC's volume");

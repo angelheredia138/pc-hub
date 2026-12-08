@@ -9,10 +9,10 @@ import { LoginPage } from "./pages/LoginPage";
 import { CallbackPage } from "./pages/CallbackPage";
 import { PlaybackPage } from "./pages/PlaybackPage";
 import { HomePage } from "./pages/HomePage";
-import { AudioPage } from "./pages/AudioPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { AddPhotoPage } from "./pages/AddPhotoPage";
 import { PhoneToasts } from "./components/phone/PhoneToasts";
+import { PhoneCallOverlay } from "./components/phone/PhoneCallOverlay";
 import { LoadingSpinner } from "./components/LoadingSpinner";
 
 /**
@@ -78,14 +78,6 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/audio"
-        element={
-          <ProtectedRoute>
-            <AudioPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
         path="/settings"
         element={
           <ProtectedRoute>
@@ -103,11 +95,17 @@ function AppRoutes() {
 }
 
 /**
- * Phone text popups over every screen, while logged in (their stream needs the session).
+ * Phone text popups and the ringing-call screen over every screen, while logged in
+ * (their stream needs the session).
  */
 function PhoneLayer() {
   const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <PhoneToasts /> : null;
+  return isAuthenticated ? (
+    <>
+      <PhoneToasts />
+      <PhoneCallOverlay />
+    </>
+  ) : null;
 }
 
 function App() {

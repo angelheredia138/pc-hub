@@ -1,5 +1,9 @@
-import { type ChangeEvent, useCallback } from "react";
+import { type ChangeEvent, type CSSProperties, type PointerEvent, useCallback, useRef } from "react";
 import { Volume2, VolumeX } from "lucide-react";
+import { classifyGesture, sliderValueAt } from "../../utils/sliderGesture";
+
+/** The touch slider's thumb width (index.css, .volume-slider-touch). */
+const TOUCH_THUMB_PX = 22;
 
 /** Props for the VolumeControl component. */
 interface VolumeControlProps {
@@ -14,7 +18,8 @@ interface VolumeControlProps {
   /**
    * "compact" is the slim hover-revealed slider of the player; "touch" is thicker with
    * an always-visible thumb, for dragging with a finger on the home screen; "wide" is
-   * "touch" filling its container, for the Audio view.
+   * "touch" filling its container, for the Audio sheet, where it sits in scrolling
+   * lists: a vertical swipe across it scrolls, and only a sideways drag changes it.
    */
   variant?: "compact" | "touch" | "wide";
   /** What the slider is called for screen readers. */
@@ -74,14 +79,105 @@ export function VolumeControl({
       </button>
 
       {/* Volume slider */}
+      {variant === "wide" ? (
+        <ScrollSafeRange
+          volume={volume}
+          onVolumeChange={onVolumeChange}
+          onChange={handleChange}
+          className={sliderSize}
+          style={sliderBackground}
+          label={label}
+        />
+      ) : (
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={volume}
+          onChange={handleChange}
+          className={`${sliderSize} cursor-pointer appearance-none rounded-full outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-black`}
+          style={sliderBackground}
+          aria-label={label}
+        />
+      )}
+    </div>
+  );
+}
+
+interface ScrollSafeRangeProps {
+  volume: number;
+  onVolumeChange: (volume: number) => void;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  className: string;
+  style: CSSProperties;
+  label: string;
+}
+
+/**
+ * A range input that a finger can swipe across without changing it, for sliders in a
+ * scrolling list. The browser pans vertically on its own (touch-action: pan-y); the value
+ * follows the finger only once a touch has moved clearly sideways. A tap changes nothing.
+ * A mouse drags at once. The input itself ignores the pointer but still takes the
+ * keyboard.
+ */
+function ScrollSafeRange({ volume, onVolumeChange, onChange, className, style, label }: ScrollSafeRangeProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const gesture = useRef<{ id: number; x: number; y: number; mode: "drag" | "scroll" | null } | null>(null);
+
+  const followFinger = (clientX: number) => {
+    const rect = inputRef.current?.getBoundingClientRect();
+    if (rect) {
+      onVolumeChange(sliderValueAt(clientX, rect.left, rect.width, TOUCH_THUMB_PX));
+    }
+  };
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    const isMouse = e.pointerType === "mouse";
+    gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, mode: isMouse ? "drag" : null };
+    if (isMouse) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      followFinger(e.clientX);
+    }
+  };
+
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const g = gesture.current;
+    if (!g || g.id !== e.pointerId || g.mode === "scroll") {
+      return;
+    }
+    if (g.mode === null) {
+      g.mode = classifyGesture(e.clientX - g.x, e.clientY - g.y);
+      if (g.mode === "drag") {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }
+    }
+    if (g.mode === "drag") {
+      followFinger(e.clientX);
+    }
+  };
+
+  const endGesture = () => {
+    gesture.current = null;
+  };
+
+  return (
+    <div
+      className="flex min-w-0 flex-1 cursor-pointer items-center py-3"
+      style={{ touchAction: "pan-y" }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endGesture}
+      onPointerCancel={endGesture}
+    >
       <input
+        ref={inputRef}
         type="range"
         min={0}
         max={100}
         value={volume}
-        onChange={handleChange}
-        className={`${sliderSize} cursor-pointer appearance-none rounded-full outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-black`}
-        style={sliderBackground}
+        onChange={onChange}
+        className={`${className} pointer-events-none appearance-none rounded-full outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-black`}
+        style={style}
         aria-label={label}
       />
     </div>

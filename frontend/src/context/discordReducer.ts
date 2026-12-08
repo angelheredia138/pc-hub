@@ -136,6 +136,35 @@ export function describeStatus(state: DiscordState | null, isSocketOpen: boolean
   }
 }
 
+/** Discord's health at a glance, for the home screen's status dot. */
+export type DiscordHealth = "good" | "pending" | "warning" | "error" | "off";
+
+/**
+ * Folds the status line into one dot colour: green when live, amber while connecting or
+ * when Discord needs opening, red when it needs re-authorizing, grey when the PC (or its
+ * agent) is off, which is expected rather than a fault. Null before the first push and
+ * when Discord control is switched off: no dot at all.
+ */
+export function discordHealth(state: DiscordState | null, status: DiscordStatusLine | null): DiscordHealth | null {
+  if (!state || state.agent.link === "disabled") {
+    return null;
+  }
+
+  if (state.agent.link === "offline" || state.agent.link === "lost") {
+    return "off";
+  }
+
+  if (!status) {
+    return "good";
+  }
+
+  if (status.tone === "error") {
+    return "error";
+  }
+
+  return status.isPending ? "pending" : "warning";
+}
+
 /**
  * Derives what the components render from the reducer state.
  */

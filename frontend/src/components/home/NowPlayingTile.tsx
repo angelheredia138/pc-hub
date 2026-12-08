@@ -6,8 +6,6 @@ interface NowPlayingTileProps {
   title: string;
   /** The artist or channel; may be empty. */
   artist: string | null;
-  /** Where it plays, when that isn't obvious ("Chrome"); shown before the artist. */
-  source?: string;
   imageUrl: string | null;
   isPlaying: boolean;
   /** Opens the full player. Without it the title isn't a button. */
@@ -24,14 +22,13 @@ interface NowPlayingTileProps {
 }
 
 /**
- * The wide home-screen tile for what's playing, from Spotify or any app on the PC:
- * artwork, title and artist (tap to open the full player, where there is one),
+ * The wide home-screen tile for what Spotify is playing: artwork, title and artist (tap
+ * to open the full player),
  * play/pause and next, and a finger-sized volume slider.
  */
 export function NowPlayingTile({
   title,
   artist,
-  source,
   imageUrl,
   isPlaying,
   onOpen,
@@ -42,7 +39,7 @@ export function NowPlayingTile({
   onVolumeChange,
   onMuteToggle,
 }: NowPlayingTileProps) {
-  const subtitle = [isPlaying ? null : "Paused", source, artist].filter(Boolean).join(" · ");
+  const subtitle = [isPlaying ? null : "Paused", artist].filter(Boolean).join(" · ");
 
   const details = (
     <>

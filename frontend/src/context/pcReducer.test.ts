@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PcAudio, PcDisplay, PcMedia, PcPower, PcState } from "../models/pc";
 import {
-  chooseNowPlaying,
   currentOutput,
   describePcStatus,
   displayTile,
@@ -130,31 +129,6 @@ describe("outputs", () => {
   it("has nowhere to go with one output", () => {
     expect(nextOutput({ ...audio, outputs: [speakers] })).toBeNull();
     expect(nextOutput(null)).toBeNull();
-  });
-});
-
-describe("chooseNowPlaying", () => {
-  const paused = { ...media, isPlaying: false };
-  const spotifyOnPc = { ...media, isSpotify: true };
-
-  it("shows another app while it plays and Spotify doesn't", () => {
-    expect(chooseNowPlaying(media, true, false)).toBe("pc");
-    expect(chooseNowPlaying(media, false, false)).toBe("pc");
-  });
-
-  it("keeps Spotify's rich player while Spotify plays", () => {
-    expect(chooseNowPlaying(media, true, true)).toBe("spotify");
-    expect(chooseNowPlaying(spotifyOnPc, true, false)).toBe("spotify");
-  });
-
-  it("shows a paused app only when Spotify has nothing", () => {
-    expect(chooseNowPlaying(paused, true, false)).toBe("spotify");
-    expect(chooseNowPlaying(paused, false, false)).toBe("pc");
-  });
-
-  it("shows nothing with nothing anywhere", () => {
-    expect(chooseNowPlaying(null, false, false)).toBeNull();
-    expect(chooseNowPlaying(spotifyOnPc, false, false)).toBeNull();
   });
 });
 

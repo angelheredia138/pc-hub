@@ -17,6 +17,7 @@ function text(id: number, body = "hi"): PhoneNotification {
     body,
     receivedAt: "2026-12-04T17:30:00Z",
     photoUrl: null,
+    kind: "text",
   };
 }
 

@@ -8,8 +8,8 @@ using PcHub.Core.Models;
 namespace PcHub.Infrastructure.Phone;
 
 /// <summary>
-/// In-memory fan-out of phone notifications to every open screen, plus the texts still
-/// unread on the phone.
+/// In-memory fan-out of phone notifications to every open screen, plus the texts (and
+/// missed calls) still unread on the phone, and the call ringing now.
 /// </summary>
 public sealed class PhoneNotificationHub : IPhoneNotificationHub
 {
@@ -28,10 +28,22 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
     /// <summary>How long a missed text is kept before it's forgotten.</summary>
     internal static readonly TimeSpan MissedLifetime = TimeSpan.FromHours(24);
 
+    /// <summary>
+    /// The longest a call is taken to ring. iOS gives up well before this; it only keeps
+    /// a call whose end never arrived (the phone went out of range) from being replayed
+    /// to a screen that connects later.
+    /// </summary>
+    internal static readonly TimeSpan RingLifetime = TimeSpan.FromMinutes(2);
+
+    /// <summary>What a missed call says when the phone gives only the caller.</summary>
+    internal const string MissedCallText = "Missed call";
+
     private readonly object Gate = new();
     private readonly List<Subscription> Subscribers = new();
     private readonly List<MissedText> Missed = new();
     private readonly HashSet<string> AllowedApps;
+    private readonly bool ShowCalls;
+    private Ringing? CurrentCall;
     private readonly IContactPhotoStore Photos;
     private readonly TimeProvider Clock;
     private readonly ILogger<PhoneNotificationHub> Logger;
@@ -50,6 +62,7 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
         TimeProvider? timeProvider = null)
     {
         AllowedApps = new HashSet<string>(options.Value.EffectiveAllowedApps, StringComparer.Ordinal);
+        ShowCalls = options.Value.ShowCalls;
         Photos = photos;
         Logger = logger;
         Clock = timeProvider ?? TimeProvider.System;
@@ -58,21 +71,38 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
     /// <inheritdoc />
     public bool Show(PhoneNotificationRequest request)
     {
-        if (!AllowedApps.Contains(request.AppId))
+        var isCall = request.CategoryId is PhoneCategories.IncomingCall or PhoneCategories.MissedCall;
+        if (isCall ? !ShowCalls : !AllowedApps.Contains(request.AppId))
         {
             Logger.LogDebug("Dropped a phone notification from {AppId}", request.AppId);
             return false;
         }
 
-        var photo = Photos.FindPhoto(request.Title);
+        if (request.CategoryId == PhoneCategories.IncomingCall)
+        {
+            Ring(request);
+            return true;
+        }
+
+        var title = request.Title;
+        var body = request.Body;
+        var kind = PhoneNotificationKinds.Text;
+        if (request.CategoryId == PhoneCategories.MissedCall)
+        {
+            (title, var detail) = SplitCall(request.Title, request.Body);
+            body = string.IsNullOrWhiteSpace(detail) ? MissedCallText : detail;
+            kind = PhoneNotificationKinds.MissedCall;
+        }
+
         var notification = new PhoneNotification(
             request.Id,
             request.AppId,
             request.AppName,
-            Truncate(request.Title, MaxTitleLength),
-            Truncate(request.Body, MaxBodyLength),
+            Truncate(title, MaxTitleLength),
+            Truncate(body, MaxBodyLength),
             Clock.GetUtcNow(),
-            photo is null ? null : $"/api/phone/contacts/{Uri.EscapeDataString(photo)}");
+            PhotoUrl(title),
+            kind);
 
         // Never log the text itself.
         Logger.LogInformation("Phone notification {Id} from {AppName}", notification.Id, notification.AppName);
@@ -94,6 +124,13 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
     {
         lock (Gate)
         {
+            if (CurrentCall?.Call.Id == id)
+            {
+                CurrentCall = null;
+                Logger.LogInformation("Phone call {Id} stopped ringing", id);
+                Publish(PhoneEvent.CallChanged(null));
+            }
+
             Publish(PhoneEvent.Dismiss(id));
             if (Missed.RemoveAll(m => m.Id == id) > 0)
             {
@@ -121,10 +158,86 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
             Subscribers.Add(subscription);
             ForgetExpired();
             subscription.Channel.Writer.TryWrite(PhoneEvent.MissedTexts(Missed.ToArray()));
+            if (RingingCall() is { } ringing)
+            {
+                subscription.Channel.Writer.TryWrite(PhoneEvent.CallChanged(ringing.Call));
+            }
         }
 
         return subscription;
     }
+
+    /// <inheritdoc />
+    public string? RingingDevice(uint callId)
+    {
+        lock (Gate)
+        {
+            return RingingCall() is { } ringing && ringing.Call.Id == callId ? ringing.DeviceHandle : null;
+        }
+    }
+
+    /// <summary>
+    /// Splits a call notification into who is calling and what the phone says about it.
+    /// iOS usually titles a call with the caller; when the title is the phone's own label
+    /// ("Missed Call", "Incoming Call") the caller is in the body instead.
+    /// </summary>
+    internal static (string Caller, string Detail) SplitCall(string title, string body)
+    {
+        var titleIsLabel = title.StartsWith("Missed", StringComparison.OrdinalIgnoreCase)
+                           || title.StartsWith("Incoming", StringComparison.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(title) || (titleIsLabel && !string.IsNullOrWhiteSpace(body)))
+        {
+            return (body, title);
+        }
+
+        return (title, body);
+    }
+
+    /// <summary>The phone is ringing: every screen shows the call until it stops.</summary>
+    private void Ring(PhoneNotificationRequest request)
+    {
+        var (caller, _) = SplitCall(request.Title, request.Body);
+        if (string.IsNullOrWhiteSpace(caller))
+        {
+            caller = "Unknown caller";
+        }
+
+        var call = new PhoneCall(
+            request.Id,
+            request.AppName,
+            Truncate(caller, MaxTitleLength),
+            PhotoUrl(caller),
+            NullIfBlank(request.PositiveAction),
+            NullIfBlank(request.NegativeAction),
+            Clock.GetUtcNow());
+
+        // Never log who is calling.
+        Logger.LogInformation(
+            "Phone call {Id} ringing in {AppName} (answer: {CanAnswer}, decline: {CanDecline})",
+            call.Id, call.AppName, call.AnswerLabel is not null, call.DeclineLabel is not null);
+
+        lock (Gate)
+        {
+            CurrentCall = new Ringing(call, NullIfBlank(request.DeviceHandle));
+            Publish(PhoneEvent.CallChanged(call));
+        }
+    }
+
+    /// <summary>The call ringing now, forgetting one that has rung too long. Call under <see cref="Gate"/>.</summary>
+    private Ringing? RingingCall()
+    {
+        if (CurrentCall is { } ringing && Clock.GetUtcNow() - ringing.Call.ReceivedAt > RingLifetime)
+        {
+            CurrentCall = null;
+        }
+
+        return CurrentCall;
+    }
+
+    private string? PhotoUrl(string contactName) =>
+        Photos.FindPhoto(contactName) is { } photo ? $"/api/phone/contacts/{Uri.EscapeDataString(photo)}" : null;
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     /// <summary>
     /// Adds a shown text to the missed list. iOS updates a conversation's notification
@@ -146,7 +259,8 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
             notification.Title,
             notification.Body,
             notification.ReceivedAt,
-            notification.PhotoUrl));
+            notification.PhotoUrl,
+            notification.Kind));
 
         if (Missed.Count > MaxMissed)
         {
@@ -192,6 +306,9 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
 
     private static string Truncate(string value, int maxLength) =>
         value.Length <= maxLength ? value : string.Concat(value.AsSpan(0, maxLength - 1), "…");
+
+    /// <summary>The ringing call, with the phone's Bluetooth object for answering it.</summary>
+    private sealed record Ringing(PhoneCall Call, string? DeviceHandle);
 
     private sealed class Subscription : IPhoneEventSubscription
     {

@@ -1,9 +1,19 @@
 import { useRef, type ComponentType } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { ArrowLeftRight, MoreHorizontal } from "lucide-react";
 import type { TileIconProps } from "./TileIcons";
 
 /** How long a press must last to count as a long press. */
 const LONG_PRESS_MS = 500;
+
+/** A small quick action pinned to a tile's corner, such as "switch to headphones". */
+export interface TileBadge {
+  /** What it switches to; drawn small beside a swap arrow. */
+  icon: ComponentType<TileIconProps>;
+  /** What it does, for screen readers ("Switch to Headphones"). */
+  label: string;
+  /** Without it the badge is shown dimmed and does nothing. */
+  onClick?: () => void;
+}
 
 /** Props for the HubTile component. */
 interface HubTileProps {
@@ -22,6 +32,8 @@ interface HubTileProps {
   onMore?: () => void;
   /** What the "⋯" button is called for screen readers, such as "Audio settings". */
   moreLabel?: string;
+  /** A quick action in the corner instead of "⋯" (the tap then opens the full view). */
+  badge?: TileBadge;
   /** Highlights the tile, for a tile showing an "on" state. */
   isActive?: boolean;
   /** Pulses the icon while something is under way (switching, waking). */
@@ -33,7 +45,7 @@ interface HubTileProps {
  * highlighted while on. A tile either opens a screen or acts on the spot; one with
  * nothing to do is dimmed.
  */
-export function HubTile({ icon: Icon, label, detail, onClick, onMore, moreLabel, isActive, isBusy }: HubTileProps) {
+export function HubTile({ icon: Icon, label, detail, onClick, onMore, moreLabel, badge, isActive, isBusy }: HubTileProps) {
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
 
@@ -87,7 +99,9 @@ export function HubTile({ icon: Icon, label, detail, onClick, onMore, moreLabel,
         />
       </button>
 
-      {onMore && (
+      {badge && <CornerBadge badge={badge} />}
+
+      {onMore && !badge && (
         // A finger-sized target in the corner; the glyph itself stays small.
         <button
           onClick={onMore}
@@ -98,5 +112,24 @@ export function HubTile({ icon: Icon, label, detail, onClick, onMore, moreLabel,
         </button>
       )}
     </div>
+  );
+}
+
+/** A tile's corner action: a small pill with a swap arrow and what it switches to. */
+function CornerBadge({ badge }: { badge: TileBadge }) {
+  const { icon: Icon, label, onClick } = badge;
+  return (
+    // A finger-sized target in the corner; the pill itself stays small.
+    <button
+      onClick={onClick}
+      disabled={!onClick}
+      className="group absolute right-0 top-0 flex h-11 w-16 items-start justify-end rounded-tr-2xl p-1.5 focus:outline-none"
+      aria-label={label}
+    >
+      <span className="flex items-center gap-0.5 rounded-full bg-black/45 px-1.5 py-1 text-gray-200 ring-1 ring-white/15 transition-transform group-active:scale-90 group-focus-visible:ring-2 group-focus-visible:ring-accent group-disabled:opacity-40">
+        <ArrowLeftRight className="h-3 w-3" strokeWidth={2.25} aria-hidden />
+        <Icon className="h-3.5 w-3.5" strokeWidth={2} />
+      </span>
+    </button>
   );
 }

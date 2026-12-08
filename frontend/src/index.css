@@ -43,6 +43,14 @@ body {
   overscroll-behavior: none;
 }
 
+/* Scrolling lists on the hub scroll by swiping; a scrollbar is only clutter. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 input,
 textarea {
   -webkit-user-select: text;

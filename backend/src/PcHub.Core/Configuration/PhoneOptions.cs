@@ -35,6 +35,13 @@ public class PhoneOptions
         AllowedApps.Length > 0 ? AllowedApps : [MessagesAppId];
 
     /// <summary>
+    /// Whether calls are shown, from any app that rings through iOS's call screen (Phone,
+    /// FaceTime, WhatsApp...): a full-screen ring while the phone rings, and missed calls
+    /// alongside the texts. Independent of <see cref="AllowedApps"/>.
+    /// </summary>
+    public bool ShowCalls { get; set; } = true;
+
+    /// <summary>
     /// Folder of contact photos, with a <c>contacts.json</c> mapping each contact name to
     /// a photo file in it: <c>{ "kit ♡": "kit.png" }</c>. Relative paths resolve against
     /// the app's folder. Keep it on the Pi only — the repository is public.

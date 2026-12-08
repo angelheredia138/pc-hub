@@ -6,8 +6,7 @@ import { usePlaybackSync } from "../hooks/usePlaybackSync";
 import { useVolumeControl } from "../hooks/useVolumeControl";
 import { useMasterVolume } from "../hooks/useMasterVolume";
 import { usePc } from "../hooks/usePc";
-import { chooseNowPlaying, currentOutput, displayTile, nextOutput, outputName, powerTile } from "../context/pcReducer";
-import { artworkSrc } from "../services/pcService";
+import { currentOutput, displayTile, nextOutput, outputName, powerTile } from "../context/pcReducer";
 import { Clock, WeatherNow } from "../components/home/ClockWeather";
 import { HubTile } from "../components/home/HubTile";
 import { DiscordTile, useDiscordTileShown } from "../components/home/DiscordTile";
@@ -16,7 +15,9 @@ import { AmbientScreen, type AmbientTrack } from "../components/home/AmbientScre
 import { useIdle } from "../hooks/useIdle";
 import { NowPlayingTile } from "../components/home/NowPlayingTile";
 import { outputIcon } from "../components/audio/OutputList";
+import { AudioSheet } from "../components/audio/AudioSheet";
 import { DiscordLayer } from "../components/discord/DiscordLayer";
+import { DiscordHealthDot } from "../components/discord/DiscordHealthDot";
 import { PowerSheet } from "../components/power/PowerSheet";
 import { GoodnightScreen } from "../components/power/GoodnightScreen";
 import { MissedTextsBadge } from "../components/phone/MissedTextsBadge";
@@ -39,8 +40,8 @@ const DISCORD_TILE_WIDTH = "minmax(0, 1.4fr)";
  * The top edge is a status row: Discord (calls, message toasts) in the top-left corner
  * exactly as on the player, the weather in the top-right with the missed-texts badge
  * beside it. The clock sits centred in the
- * open space below it, where a call box can never cover it. What's playing (only while
- * something is) and the tiles sit along the bottom.
+ * open space below it, where a call box can never cover it. What Spotify is playing
+ * (only while it has a track) and the tiles sit along the bottom.
  */
 export function HomePage() {
   const navigate = useNavigate();
@@ -67,21 +68,14 @@ export function HomePage() {
   const slider = masterVolume.isAvailable ? masterVolume : spotifyVolume;
 
   const openPlayer = () => navigate("/media");
-  const openAudio = () => navigate("/audio");
 
-  const source = chooseNowPlaying(pc.media, currentTrack !== null, isPlaying);
-
-  // The album tint follows the cover on the now-playing bar.
+  // The album tint follows Spotify's cover.
   const { settings, setTintArt } = useSettings();
-  let coverArt: string | null = null;
-  if (source === "spotify") {
-    coverArt = currentTrack?.albumImageUrl ?? null;
-  } else if (source === "pc" && pc.media?.artworkUrl) {
-    coverArt = artworkSrc(pc.media.artworkUrl);
-  }
+  const coverArt = currentTrack?.albumImageUrl ?? null;
   useEffect(() => setTintArt(coverArt), [coverArt, setTintArt]);
 
-  // The Audio tile: one tap flips the output; "⋯" or a long press opens the full view.
+  // The Audio tile: a tap opens the audio panel; the corner badge flips the output.
+  const [audioOpen, setAudioOpen] = useState(false);
   const output = currentOutput(pc.audio);
   const target = nextOutput(pc.audio);
   const switching = pc.audio?.outputs.find((o) => o.id === pc.switchingTo) ?? null;
@@ -116,9 +110,16 @@ export function HomePage() {
         detail={audioDetail}
         isActive={pc.isLive}
         isBusy={switching !== null}
-        onClick={pc.isLive && target && !switching ? () => void pc.switchOutput(target.id) : openAudio}
-        onMore={openAudio}
-        moreLabel="Open audio settings"
+        onClick={() => setAudioOpen(true)}
+        badge={
+          pc.isLive && target
+            ? {
+                icon: outputIcon(target),
+                label: `Switch to ${outputName(target)}`,
+                onClick: switching ? undefined : () => void pc.switchOutput(target.id),
+              }
+            : undefined
+        }
       />
     ),
     display: (
@@ -150,14 +151,13 @@ export function HomePage() {
   const wakeHome = () => {
     setPowerOpen(false);
     setMissedOpen(false);
+    setAudioOpen(false);
     wake();
   };
-  let ambientTrack: AmbientTrack | null = null;
-  if (source === "spotify" && currentTrack && isPlaying) {
-    ambientTrack = { title: currentTrack.title, artist: currentTrack.artist, imageUrl: currentTrack.albumImageUrl };
-  } else if (source === "pc" && pc.media?.isPlaying) {
-    ambientTrack = { title: pc.media.title, artist: pc.media.artist ?? "", imageUrl: coverArt };
-  }
+  const ambientTrack: AmbientTrack | null =
+    currentTrack && isPlaying
+      ? { title: currentTrack.title, artist: currentTrack.artist, imageUrl: currentTrack.albumImageUrl }
+      : null;
 
   // Discord's tile is there only during a call.
   const inCall = useDiscordTileShown();
@@ -186,7 +186,12 @@ export function HomePage() {
           <div className="pt-1.5">
             <MissedTextsBadge onOpen={() => setMissedOpen(true)} />
           </div>
-          <WeatherNow />
+          <div className="flex flex-col items-end gap-1">
+            <WeatherNow />
+            <div className="pr-2">
+              <DiscordHealthDot />
+            </div>
+          </div>
         </div>
 
         {/* The clock, centred in whatever space the bottom row leaves. */}
@@ -194,7 +199,7 @@ export function HomePage() {
           <Clock onLongPress={() => navigate("/settings")} />
         </div>
 
-        {source === "spotify" && currentTrack && (
+        {currentTrack && (
           <div className="mb-3">
             <NowPlayingTile
               title={currentTrack.title}
@@ -209,21 +214,6 @@ export function HomePage() {
           </div>
         )}
 
-        {source === "pc" && pc.media && (
-          <div className="mb-3">
-            <NowPlayingTile
-              title={pc.media.title}
-              artist={pc.media.artist}
-              source={pc.media.appName}
-              imageUrl={pc.media.artworkUrl ? artworkSrc(pc.media.artworkUrl) : null}
-              isPlaying={pc.media.isPlaying}
-              onPlayPause={pc.media.canPlayPause ? () => void pc.playPause() : undefined}
-              onSkipNext={pc.media.canNext ? () => void pc.next() : undefined}
-              {...slider}
-            />
-          </div>
-        )}
-
         <div className="grid gap-3" style={{ gridTemplateColumns: columns }}>
           {shownTiles.map((id) => (
             <Fragment key={id}>{tiles[id]}</Fragment>
@@ -231,6 +221,7 @@ export function HomePage() {
         </div>
       </div>
 
+      {audioOpen && !isIdle && <AudioSheet onClose={() => setAudioOpen(false)} />}
       {powerOpen && !isIdle && <PowerSheet onClose={() => setPowerOpen(false)} onGoodnight={() => setSaidGoodnight(true)} />}
       {missedOpen && !isIdle && <MissedTextsSheet onClose={() => setMissedOpen(false)} />}
       {saidGoodnight && <GoodnightScreen />}

@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { PhoneMissed, X } from "lucide-react";
 import { usePhone } from "../../hooks/usePhone";
 import { useClock } from "../../hooks/useClock";
 import { formatAgo, groupMissedTexts } from "../../utils/missedTexts";
@@ -10,7 +10,7 @@ interface MissedTextsSheetProps {
 }
 
 /**
- * The texts still unread on the phone, by sender, newest sender first. Reading them on
+ * The texts and missed calls still unread on the phone, by sender, newest sender first. Reading them on
  * the phone takes them off; Clear empties the Pi's list only.
  */
 export function MissedTextsSheet({ onClose }: MissedTextsSheetProps) {
@@ -29,7 +29,7 @@ export function MissedTextsSheet({ onClose }: MissedTextsSheetProps) {
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Missed texts"
+      aria-label="Missed texts and calls"
     >
       <div
         className="flex max-h-full w-full max-w-xl flex-col rounded-2xl bg-gray-900 ring-1 ring-white/10"
@@ -37,7 +37,7 @@ export function MissedTextsSheet({ onClose }: MissedTextsSheetProps) {
       >
         <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-4">
           <div>
-            <h2 className="text-lg font-semibold text-white">Missed texts</h2>
+            <h2 className="text-lg font-semibold text-white">Missed</h2>
             <p className="text-sm text-gray-400">Still unread on your phone</p>
           </div>
           <div className="flex items-center gap-1">
@@ -66,21 +66,35 @@ export function MissedTextsSheet({ onClose }: MissedTextsSheetProps) {
             <ul className="flex flex-col gap-4">
               {senders.map((sender) => (
                 <li key={sender.key} className="flex gap-3">
-                  <SenderAvatar name={sender.title} photoUrl={sender.photoUrl} />
+                  <SenderAvatar
+                    name={sender.title}
+                    photoUrl={sender.photoUrl}
+                    badge={sender.texts.at(-1)?.kind ?? "text"}
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
                       <p className="min-w-0 flex-1 truncate font-semibold text-white">{sender.title}</p>
                       <span className="shrink-0 text-xs text-gray-500">{formatAgo(sender.latestAt, now)}</span>
                     </div>
                     <div className="mt-1 flex flex-col gap-1">
-                      {sender.texts.map((t, i) => (
-                        <p
-                          key={`${t.id}:${t.receivedAt}:${i}`}
-                          className="line-clamp-3 whitespace-pre-line wrap-break-word text-sm text-gray-200"
-                        >
-                          {t.body}
-                        </p>
-                      ))}
+                      {sender.texts.map((t, i) =>
+                        t.kind === "missedCall" ? (
+                          <p
+                            key={`${t.id}:${t.receivedAt}:${i}`}
+                            className="flex items-center gap-1.5 text-sm font-medium text-red-400"
+                          >
+                            <PhoneMissed className="h-4 w-4 shrink-0" aria-hidden />
+                            <span className="truncate">{t.body}</span>
+                          </p>
+                        ) : (
+                          <p
+                            key={`${t.id}:${t.receivedAt}:${i}`}
+                            className="line-clamp-3 whitespace-pre-line wrap-break-word text-sm text-gray-200"
+                          >
+                            {t.body}
+                          </p>
+                        ),
+                      )}
                     </div>
                   </div>
                 </li>

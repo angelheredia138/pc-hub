@@ -224,29 +224,3 @@ export function nextOutput(audio: PcAudio | null): PcAudioOutput | null {
   const index = cycle.findIndex((o) => o.isDefault);
   return index < 0 ? cycle[0] : cycle[(index + 1) % cycle.length];
 }
-
-/** Which source the home now-playing bar shows. */
-export type NowPlayingSource = "pc" | "spotify" | null;
-
-/**
- * Picks the home bar's source. Spotify keeps its rich player whenever it's the one
- * playing (or the PC's session is Spotify itself). Another app on the PC wins while it
- * plays and Spotify doesn't; a paused one shows only when Spotify has nothing.
- */
-export function chooseNowPlaying(
-  pcMedia: PcMedia | null,
-  hasSpotifyTrack: boolean,
-  isSpotifyPlaying: boolean,
-): NowPlayingSource {
-  const other = pcMedia && !pcMedia.isSpotify ? pcMedia : null;
-
-  if (other?.isPlaying && !isSpotifyPlaying) {
-    return "pc";
-  }
-
-  if (hasSpotifyTrack) {
-    return "spotify";
-  }
-
-  return other ? "pc" : null;
-}

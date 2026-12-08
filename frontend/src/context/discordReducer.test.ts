@@ -3,6 +3,7 @@ import type { DiscordState } from "../models/discord";
 import {
   DiscordActionType,
   describeConnection,
+  discordHealth,
   discordReducer,
   initialDiscordState,
   selectDiscordView,
@@ -123,6 +124,31 @@ describe("selectDiscordView", () => {
 
     expect(reauth.status?.tone).toBe("error");
     expect(lost.status?.tone).toBe("warning");
+  });
+});
+
+describe("discordHealth", () => {
+  const healthOf = (link: DiscordState["agent"]["link"], discord: DiscordState["agent"]["discord"]) => {
+    const view = selectDiscordView(
+      live({ agent: { link, discord, lastSeenAt: null, user: null }, isStale: link !== "connected" }),
+    );
+    return discordHealth(view.state, view.status);
+  };
+
+  it.each([
+    ["connected", "ready", "good"],
+    ["connected", "connecting", "pending"],
+    ["connected", "notRunning", "warning"],
+    ["connected", "needsAuthorization", "error"],
+    ["offline", "unknown", "off"],
+    ["lost", "unknown", "off"],
+  ] as const)("link %s / discord %s is %s", (link, discord, health) => {
+    expect(healthOf(link, discord)).toBe(health);
+  });
+
+  it("shows no dot before the first push or when Discord control is off", () => {
+    expect(discordHealth(null, null)).toBeNull();
+    expect(healthOf("disabled", "unknown")).toBeNull();
   });
 });
 

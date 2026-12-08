@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import * as phoneService from "../services/phoneService";
 import { useAuth } from "../hooks/useAuth";
-import type { MissedText } from "../models/phone";
+import type { MissedText, PhoneCall } from "../models/phone";
 import { applyPhoneEvent, removePhoneToast, type PhoneToast } from "../utils/phoneToasts";
 
-/** The phone's state for every screen: popups on screen and texts still unread. */
+/** The phone's state for every screen: popups, texts still unread, and a ringing call. */
 interface PhoneContextValue {
   /** Popups on screen, newest first. */
   toasts: PhoneToast[];
@@ -14,6 +14,12 @@ interface PhoneContextValue {
   missed: MissedText[];
   /** Empties the Pi's list (the texts stay unread on the phone). */
   clearMissed: () => Promise<void>;
+  /** The call ringing on the phone now, unless it was hidden here; null otherwise. */
+  call: PhoneCall | null;
+  /** Answers (true) or declines (false) the ringing call on the phone. Rejects with why it failed. */
+  respondToCall: (answer: boolean) => Promise<void>;
+  /** Stops showing the ringing call here; the phone keeps ringing. */
+  hideCall: () => void;
 }
 
 const PhoneContext = createContext<PhoneContextValue | null>(null);
@@ -26,6 +32,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
   const [toasts, setToasts] = useState<PhoneToast[]>([]);
   const [missed, setMissed] = useState<MissedText[]>([]);
+  const [ringing, setRinging] = useState<PhoneCall | null>(null);
+  const [hiddenCallId, setHiddenCallId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -35,6 +43,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     const disconnect = phoneService.connectPhoneEvents((event) => {
       if (event.type === "missed") {
         setMissed(event.missed);
+      } else if (event.type === "call") {
+        setRinging(event.call ?? null);
       } else {
         setToasts((current) => applyPhoneEvent(current, event));
       }
@@ -45,6 +55,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       disconnect();
       setToasts([]);
       setMissed([]);
+      setRinging(null);
     };
   }, [isAuthenticated]);
 
@@ -64,8 +75,21 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     }
   }, [missed]);
 
+  const respondToCall = useCallback(
+    async (answer: boolean) => {
+      if (ringing) {
+        await phoneService.respondToCall(ringing.id, answer);
+      }
+    },
+    [ringing],
+  );
+
+  const hideCall = useCallback(() => setHiddenCallId(ringing?.id ?? null), [ringing]);
+
+  const call = ringing && ringing.id !== hiddenCallId ? ringing : null;
+
   return (
-    <PhoneContext.Provider value={{ toasts, removeToast, missed, clearMissed }}>
+    <PhoneContext.Provider value={{ toasts, removeToast, missed, clearMissed, call, respondToCall, hideCall }}>
       {children}
     </PhoneContext.Provider>
   );

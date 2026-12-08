@@ -3,7 +3,6 @@ import { useDiscord } from "../../hooks/useDiscord";
 import { ErrorMessage } from "../ErrorMessage";
 import { CallBox } from "./CallBox";
 import { CallSheet } from "./CallSheet";
-import { DiscordStatus } from "./DiscordStatus";
 import type { DiscordNotification } from "../../models/discord";
 import { IncomingCallOverlay } from "./IncomingCallOverlay";
 import { NotificationToasts } from "./NotificationToasts";
@@ -25,8 +24,9 @@ const NO_NOTIFICATIONS: DiscordNotification[] = [];
 
 /**
  * Everything Discord on a page: the slim call box (a tap opens the call sheet) and
- * calls-in-progress chips in the top-left corner, message toasts beside them, the status pill at the top centre, the call sheet, the
- * incoming-call overlay, and command errors. While idle and healthy it shows nothing,
+ * calls-in-progress chips in the top-left corner, message toasts beside them, the call
+ * sheet, the incoming-call overlay, and command errors. (Why Discord isn't live is a
+ * dot under the home screen's weather, DiscordHealthDot.) While idle and healthy it shows nothing,
  * so the playback design is untouched until there is something to show.
  */
 export function DiscordLayer({ children }: DiscordLayerProps) {
@@ -66,12 +66,6 @@ export function DiscordLayer({ children }: DiscordLayerProps) {
 
         <NotificationToasts notifications={notifications} isLive={!discord.isStale} />
       </div>
-
-      {state && discord.status && (
-        <div className="absolute left-1/2 top-4 z-30 -translate-x-1/2">
-          <DiscordStatus status={discord.status} />
-        </div>
-      )}
 
       {state && discord.error && (
         <div className="absolute bottom-28 left-1/2 z-50 w-[min(28rem,90vw)] -translate-x-1/2">

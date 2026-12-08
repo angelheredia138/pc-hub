@@ -90,6 +90,7 @@ public static class DependencyInjection
         services.AddSingleton<IPhoneNotificationHub, PhoneNotificationHub>();
         services.AddSingleton<IPhotoUploadLinks, PhotoUploadLinks>();
         services.AddSingleton<IPhonePairing, PhonePairing>();
+        services.AddSingleton<IPhoneCallControl, PhoneCallControl>();
 
         // The hub's own settings (theme, tiles), in the data folder.
         services.AddSingleton<IHubSettingsStore, FileHubSettingsStore>();

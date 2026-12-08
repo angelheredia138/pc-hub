@@ -7,7 +7,7 @@ Relays iPhone notifications from ancs4linux to the PC Hub backend.
 ancs4linux-observer talks to the paired iPhone over Bluetooth (Apple Notification Center
 Service) and announces each notification as a D-Bus signal on the system bus. This
 script listens for those signals and posts them to the backend on the same Pi, which
-filters them (Messages only, by default) and pushes them to the screen.
+filters them (Messages and calls, by default) and pushes them to the screen.
 
 Uses only the Pi's own python3-gi, so it needs no virtualenv. Runs as the
 phone-bridge systemd service; see setup-phone.sh.
@@ -59,12 +59,20 @@ def on_signal(_connection, _sender, _path, _interface, signal, parameters) -> No
                 "appName": str(data.get("app_name") or ""),
                 "title": str(data.get("title") or ""),
                 "body": str(data.get("body") or ""),
+                # ANCS category: 1 is an incoming call, 2 a missed call (needs the
+                # setup-phone.sh patch; 0 without it).
+                "categoryId": int(data.get("category_id") or 0),
+                # What the phone offers for it, such as "Accept" and "Decline" on a call.
+                "positiveAction": data.get("positive_action"),
+                "negativeAction": data.get("negative_action"),
+                # The phone's Bluetooth object, which an action has to name.
+                "deviceHandle": str(data.get("device_handle") or ""),
             }
         except (ValueError, KeyError, TypeError) as error:
             log.warning("Ignored a malformed notification: %s", error)
             return
 
-        log.info("Notification %s from %s", payload["id"], payload["appId"])
+        log.info("Notification %s from %s (category %s)", payload["id"], payload["appId"], payload["categoryId"])
         post("/api/phone/notifications", payload)
 
     elif signal == "DismissNotification":

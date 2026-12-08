@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using PcHub.Api.Models;
 using PcHub.Api.Session;
 using PcHub.Core.Configuration;
+using PcHub.Core.Exceptions;
 using PcHub.Core.Interfaces;
 using PcHub.Core.Models;
 
@@ -110,6 +111,23 @@ public class PhoneController : ControllerBase
     }
 
     /// <summary>
+    /// Answers the call ringing on the phone. The call takes place on the phone itself.
+    /// Behind the login.
+    /// </summary>
+    /// <returns>204; 401 without a session; 404 when that call isn't ringing; 503 when the phone couldn't be told.</returns>
+    [HttpPost("calls/{id}/answer")]
+    public Task<IActionResult> AnswerCall(uint id, [FromServices] IPhoneCallControl calls, CancellationToken cancellationToken) =>
+        RespondToCall(id, answer: true, calls, cancellationToken);
+
+    /// <summary>
+    /// Declines the call ringing on the phone. Behind the login.
+    /// </summary>
+    /// <returns>204; 401 without a session; 404 when that call isn't ringing; 503 when the phone couldn't be told.</returns>
+    [HttpPost("calls/{id}/decline")]
+    public Task<IActionResult> DeclineCall(uint id, [FromServices] IPhoneCallControl calls, CancellationToken cancellationToken) =>
+        RespondToCall(id, answer: false, calls, cancellationToken);
+
+    /// <summary>
     /// A contact photo named in a notification's <c>photoUrl</c>. Behind the login, like
     /// the texts themselves.
     /// </summary>
@@ -178,6 +196,25 @@ public class PhoneController : ControllerBase
 
         await TryCloseAsync(socket);
         return new EmptyResult();
+    }
+
+    private async Task<IActionResult> RespondToCall(uint id, bool answer, IPhoneCallControl calls, CancellationToken cancellationToken)
+    {
+        if (!HasSession())
+        {
+            return Unauthorized(new ApiErrorResponse { Error = "No active session." });
+        }
+
+        try
+        {
+            return await calls.RespondAsync(id, answer, cancellationToken)
+                ? NoContent()
+                : NotFound(new ApiErrorResponse { Error = "That call isn't ringing any more." });
+        }
+        catch (PhoneCallException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ApiErrorResponse { Error = ex.Message });
+        }
     }
 
     /// <summary>

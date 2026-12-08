@@ -22,6 +22,44 @@ public sealed class PhoneNotificationRequest
 
     /// <summary>For a text, what it says.</summary>
     public string Body { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The ANCS category: <see cref="PhoneCategories.IncomingCall"/>,
+    /// <see cref="PhoneCategories.MissedCall"/>, or another (0 when unknown).
+    /// </summary>
+    public int CategoryId { get; set; }
+
+    /// <summary>The phone's label for the positive action, such as "Accept" on a call; null when none.</summary>
+    public string? PositiveAction { get; set; }
+
+    /// <summary>The phone's label for the negative action, such as "Decline" on a call; null when none.</summary>
+    public string? NegativeAction { get; set; }
+
+    /// <summary>The phone's Bluetooth object path, which an action must name.</summary>
+    public string? DeviceHandle { get; set; }
+}
+
+/// <summary>
+/// The ANCS notification categories the hub treats specially. Every app that rings
+/// through iOS's call screen (Phone, FaceTime, WhatsApp...) uses the call categories.
+/// </summary>
+public static class PhoneCategories
+{
+    /// <summary>The phone is ringing.</summary>
+    public const int IncomingCall = 1;
+
+    /// <summary>A call that rang out unanswered.</summary>
+    public const int MissedCall = 2;
+}
+
+/// <summary>What a notification or missed item is, for the browser.</summary>
+public static class PhoneNotificationKinds
+{
+    /// <summary>A text (or another allowed app's notification).</summary>
+    public const string Text = "text";
+
+    /// <summary>A call that rang out unanswered.</summary>
+    public const string MissedCall = "missedCall";
 }
 
 /// <summary>
@@ -34,6 +72,7 @@ public sealed class PhoneNotificationRequest
 /// <param name="Body">For a text, what it says.</param>
 /// <param name="ReceivedAt">When the Pi received it.</param>
 /// <param name="PhotoUrl">The sender's contact photo on the Pi, or null to draw initials.</param>
+/// <param name="Kind">A <see cref="PhoneNotificationKinds"/> value.</param>
 public sealed record PhoneNotification(
     uint Id,
     string AppId,
@@ -41,10 +80,11 @@ public sealed record PhoneNotification(
     string Title,
     string Body,
     DateTimeOffset ReceivedAt,
-    string? PhotoUrl = null);
+    string? PhotoUrl = null,
+    string Kind = PhoneNotificationKinds.Text);
 
 /// <summary>
-/// One text the Pi showed that is still unread on the phone.
+/// One text (or missed call) the Pi showed that is still unread on the phone.
 /// </summary>
 /// <param name="Id">The phone's id for its notification. iOS reuses one per conversation,
 /// so several texts can share it, and reading the conversation clears them all.</param>
@@ -52,27 +92,50 @@ public sealed record PhoneNotification(
 /// <param name="Body">What it says.</param>
 /// <param name="ReceivedAt">When the Pi received it.</param>
 /// <param name="PhotoUrl">The sender's contact photo on the Pi, or null to draw initials.</param>
+/// <param name="Kind">A <see cref="PhoneNotificationKinds"/> value.</param>
 public sealed record MissedText(
     uint Id,
     string Title,
     string Body,
     DateTimeOffset ReceivedAt,
-    string? PhotoUrl = null);
+    string? PhotoUrl = null,
+    string Kind = PhoneNotificationKinds.Text);
+
+/// <summary>
+/// The phone ringing, as the browser receives it.
+/// </summary>
+/// <param name="Id">The phone's id for the call's notification.</param>
+/// <param name="AppName">Which app is ringing: "Phone", "FaceTime", "WhatsApp"...</param>
+/// <param name="Caller">Who is calling, as the phone names them.</param>
+/// <param name="PhotoUrl">The caller's contact photo on the Pi, or null to draw initials.</param>
+/// <param name="AnswerLabel">The phone's label for answering ("Accept"), or null when it offers none.</param>
+/// <param name="DeclineLabel">The phone's label for declining ("Decline"), or null when it offers none.</param>
+/// <param name="ReceivedAt">When it started ringing.</param>
+public sealed record PhoneCall(
+    uint Id,
+    string AppName,
+    string Caller,
+    string? PhotoUrl,
+    string? AnswerLabel,
+    string? DeclineLabel,
+    DateTimeOffset ReceivedAt);
 
 /// <summary>
 /// One message on the browser's phone event stream: a notification to show, the id of
 /// one the phone has dismissed (read or cleared on the phone itself), or the texts still
-/// unread on the phone.
+/// unread on the phone, or the call ringing now.
 /// </summary>
-/// <param name="Type">"show", "dismiss" or "missed".</param>
+/// <param name="Type">"show", "dismiss", "missed" or "call".</param>
 /// <param name="Notification">The notification, for "show".</param>
 /// <param name="Id">The notification's id, for "show" and "dismiss".</param>
 /// <param name="Missed">Every text still unread on the phone, oldest first, for "missed".</param>
+/// <param name="Call">For "call": the call ringing now, or null once it stops.</param>
 public sealed record PhoneEvent(
     string Type,
     PhoneNotification? Notification,
     uint? Id,
-    IReadOnlyList<MissedText>? Missed = null)
+    IReadOnlyList<MissedText>? Missed = null,
+    PhoneCall? Call = null)
 {
     /// <summary>A notification to show.</summary>
     public static PhoneEvent Show(PhoneNotification notification) => new("show", notification, notification.Id);
@@ -82,4 +145,7 @@ public sealed record PhoneEvent(
 
     /// <summary>The texts still unread on the phone, replacing any earlier list.</summary>
     public static PhoneEvent MissedTexts(IReadOnlyList<MissedText> missed) => new("missed", null, null, missed);
+
+    /// <summary>The phone started ringing, or (null) stopped.</summary>
+    public static PhoneEvent CallChanged(PhoneCall? call) => new("call", null, call?.Id, null, call);
 }

@@ -12,21 +12,22 @@ Windows agent on the PC.
 
 - **Home screen:** a big clock and the current weather, a now-playing bar with touch
   volume, and a row of icon tiles. Long-press the clock for **Settings**. After a while
-  without a touch it turns **ambient**: the cover of whatever plays, or a big clock.
+  without a touch it turns **ambient**: the cover of what Spotify plays, or a big clock.
 - **Music:** a full Spotify player (`/media`): playback controls, seek, shuffle,
-  playlists, devices, an animated album-art background. The home bar also shows other
-  apps playing on the PC (YouTube in Firefox, for example) through Windows' media
-  sessions.
-- **Audio:** one tap flips the PC between speakers and headphones; a long press opens a
-  full view with master volume, every output, and a per-app mixer.
+  playlists, devices, an animated album-art background.
+- **Audio:** the tile's corner badge flips the PC between speakers and headphones; a tap
+  opens a panel with master volume, every output, and a per-app mixer.
 - **Display:** one tap detaches or restores the second monitor.
 - **Power:** wake the PC with Wake-on-LAN; lock, restart, shut down, or **Goodnight**
   (PC off, then the hub).
 - **Discord calls:** a full-screen incoming-call screen with Answer and Decline; during
   a call, a tile with mute, deafen and leave, a call box with everyone's avatars and
   speaking rings, and a call sheet with per-person volume. Message toasts with GIFs.
-- **iPhone texts:** popups over Bluetooth (Apple Notification Center Service), with
-  contact photos, and a missed-texts badge that clears as you read on the phone.
+- **iPhone texts and calls:** popups over Bluetooth (Apple Notification Center Service),
+  with contact photos, and a missed badge that clears as you read on the phone. When the
+  phone rings (Phone, FaceTime, WhatsApp, any app using iOS's call screen), a full-screen
+  ring with Decline and Answer (the call itself stays on the phone); missed calls join
+  the badge.
 - **Settings:** eight colour themes (and an optional tint from the playing album art),
   the ambient-mode delay, which tiles show and in what order, contact photos added from
   your phone by scanning a QR code (crop to a circle, rename, replace), and pairing a new

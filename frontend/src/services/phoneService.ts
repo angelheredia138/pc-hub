@@ -31,3 +31,18 @@ export async function clearMissed(): Promise<void> {
     throw await toApiError(response, "Couldn't clear missed texts.");
   }
 }
+
+/**
+ * Answers or declines the call ringing on the phone. An answered call takes place on the
+ * phone itself. The ringing stops on screen when the phone says so, over the stream.
+ */
+export async function respondToCall(id: number, answer: boolean): Promise<void> {
+  const response = await fetch(`${API_BASE}/api/phone/calls/${id}/${answer ? "answer" : "decline"}`, {
+    method: "POST",
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw await toApiError(response, answer ? "Couldn't answer the call." : "Couldn't decline the call.");
+  }
+}
