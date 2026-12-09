@@ -21,11 +21,15 @@ export interface PhoneNotification {
   photoUrl: string | null;
   /** A text or a missed call. */
   kind: PhoneNotificationKind;
+  /** For a group text, the group's name; null for a one-to-one text. */
+  group: string | null;
+  /** The group's photo on the Pi (an API path), or null to draw its initials. */
+  groupPhotoUrl: string | null;
 }
 
 /** A text (or missed call) the Pi showed that is still unread on the phone. */
 export interface MissedText {
-  /** Its notification's id. iOS reuses one per conversation, so texts can share it. */
+  /** Its notification's id. iOS gives each text its own; an updated notification may repeat one. */
   id: number;
   /** Who sent it. */
   title: string;
@@ -37,6 +41,10 @@ export interface MissedText {
   photoUrl: string | null;
   /** A text or a missed call. */
   kind: PhoneNotificationKind;
+  /** For a group text, the group's name; null for a one-to-one text. */
+  group: string | null;
+  /** The group's photo on the Pi (an API path), or null to draw its initials. */
+  groupPhotoUrl: string | null;
 }
 
 /** The phone ringing, from any app that rings through iOS's call screen. */

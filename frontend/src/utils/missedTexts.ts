@@ -1,48 +1,64 @@
 import type { MissedText } from "../models/phone";
 
-/** One sender's missed texts, as the list shows them. */
-export interface MissedSender {
-  /** Stable key: the sender's name. */
+/** One conversation's missed texts, as the list shows them: a group chat, or one person. */
+export interface MissedConversation {
+  /** Stable key: the group's or the sender's name, kept apart so a person and a group of the same name don't merge. */
   key: string;
+  /** The group's name, or the sender's. */
   title: string;
+  /** Whether this is a group chat; its texts then say who sent each. */
+  isGroup: boolean;
   photoUrl: string | null;
-  /** Their texts, oldest first, as in a conversation. */
+  /** Its texts, oldest first, as in a conversation. */
   texts: MissedText[];
   /** When the newest arrived (ISO 8601). */
   latestAt: string;
 }
 
 /**
- * Groups missed texts by who sent them, the sender with the newest text first.
- * Grouped by name rather than notification id, since iOS may hand out fresh ids after
- * the phone reconnects.
+ * Groups missed texts by conversation, the one with the newest text first: a group
+ * chat's texts together under the group, anyone else's under their name. Grouped by name
+ * rather than notification id, since iOS gives each text its own id.
  */
-export function groupMissedTexts(missed: MissedText[]): MissedSender[] {
-  const bySender = new Map<string, MissedSender>();
+export function groupMissedTexts(missed: MissedText[]): MissedConversation[] {
+  const byConversation = new Map<string, MissedConversation>();
 
   for (const text of missed) {
-    const key = text.title;
-    const sender = bySender.get(key);
-    if (sender) {
-      sender.texts.push(text);
-      if (text.receivedAt > sender.latestAt) sender.latestAt = text.receivedAt;
-      if (text.photoUrl) sender.photoUrl = text.photoUrl;
+    const group = text.group ?? null;
+    const key = group !== null ? `group:${group}` : `person:${text.title}`;
+    const photoUrl = group !== null ? (text.groupPhotoUrl ?? null) : text.photoUrl;
+    const conversation = byConversation.get(key);
+    if (conversation) {
+      conversation.texts.push(text);
+      if (text.receivedAt > conversation.latestAt) conversation.latestAt = text.receivedAt;
+      if (photoUrl) conversation.photoUrl = photoUrl;
     } else {
-      bySender.set(key, {
+      byConversation.set(key, {
         key,
-        title: text.title,
-        photoUrl: text.photoUrl,
+        title: group ?? text.title,
+        isGroup: group !== null,
+        photoUrl,
         texts: [text],
         latestAt: text.receivedAt,
       });
     }
   }
 
-  for (const sender of bySender.values()) {
-    sender.texts.sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
+  for (const conversation of byConversation.values()) {
+    conversation.texts.sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
   }
 
-  return [...bySender.values()].sort((a, b) => b.latestAt.localeCompare(a.latestAt));
+  return [...byConversation.values()].sort((a, b) => b.latestAt.localeCompare(a.latestAt));
+}
+
+/**
+ * Who to name before a group text, or null when the text already says it ("Iris reacted
+ * 😂 to ...") or has no sender.
+ */
+export function groupTextSender(text: MissedText): string | null {
+  const sender = text.title.trim();
+  if (!sender || text.body.startsWith(sender)) return null;
+  return sender;
 }
 
 /** "now", "5m ago", "3h ago" or "1d ago": how long ago a text arrived. */

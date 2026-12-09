@@ -87,6 +87,7 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
         var title = request.Title;
         var body = request.Body;
         var kind = PhoneNotificationKinds.Text;
+        var group = GroupOf(request);
         if (request.CategoryId == PhoneCategories.MissedCall)
         {
             (title, var detail) = SplitCall(request.Title, request.Body);
@@ -102,7 +103,9 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
             Truncate(body, MaxBodyLength),
             Clock.GetUtcNow(),
             PhotoUrl(title),
-            kind);
+            kind,
+            group,
+            group is null ? null : PhotoUrl(group));
 
         // Never log the text itself.
         Logger.LogInformation("Phone notification {Id} from {AppName}", notification.Id, notification.AppName);
@@ -234,6 +237,16 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
         return CurrentCall;
     }
 
+    /// <summary>
+    /// The group a text was sent to, or null for a one-to-one text. Messages puts a group
+    /// chat's name in the subtitle; other apps use the subtitle for other things (an
+    /// email's subject), so only Messages' is read as a group.
+    /// </summary>
+    internal static string? GroupOf(PhoneNotificationRequest request) =>
+        request.AppId == PhoneOptions.MessagesAppId && !string.IsNullOrWhiteSpace(request.Subtitle)
+            ? Truncate(request.Subtitle.Trim(), MaxTitleLength)
+            : null;
+
     private string? PhotoUrl(string contactName) =>
         Photos.FindPhoto(contactName) is { } photo ? $"/api/phone/contacts/{Uri.EscapeDataString(photo)}" : null;
 
@@ -260,7 +273,9 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
             notification.Body,
             notification.ReceivedAt,
             notification.PhotoUrl,
-            notification.Kind));
+            notification.Kind,
+            notification.Group,
+            notification.GroupPhotoUrl));
 
         if (Missed.Count > MaxMissed)
         {

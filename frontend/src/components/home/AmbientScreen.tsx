@@ -1,4 +1,7 @@
+import type { PointerEvent } from "react";
 import { useClock } from "../../hooks/useClock";
+import { DiscordHealthDot } from "../discord/DiscordHealthDot";
+import { MissedTextsBadge } from "../phone/MissedTextsBadge";
 import { formatClock } from "../../utils/clock";
 import { swallowNextClick } from "../../utils/swallowClick";
 import { Clock } from "./ClockWeather";
@@ -16,18 +19,28 @@ interface AmbientScreenProps {
   track: AmbientTrack | null;
   /** Back to the home screen. */
   onWake: () => void;
+  /** Back to the home screen with the missed list open. */
+  onOpenMissed: () => void;
 }
 
 /**
  * The home screen's ambient mode, after a while without a touch: while something plays,
  * its cover large over a blurred copy of itself with the title, artist and a small
  * clock; otherwise a big clock and date over the theme's glow. A tap anywhere returns
- * home (and goes no further). Calls, message toasts and text popups still appear above.
+ * home (and goes no further); a tap on the missed badge in the corner returns home with
+ * the list open. The corner also keeps Discord's health dot. Calls, message toasts and
+ * text popups still appear above.
  */
-export function AmbientScreen({ track, onWake }: AmbientScreenProps) {
+export function AmbientScreen({ track, onWake, onOpenMissed }: AmbientScreenProps) {
   const wake = () => {
     swallowNextClick();
     onWake();
+  };
+
+  const openMissed = (e: PointerEvent) => {
+    e.stopPropagation();
+    swallowNextClick();
+    onOpenMissed();
   };
 
   return (
@@ -38,6 +51,13 @@ export function AmbientScreen({ track, onWake }: AmbientScreenProps) {
       aria-label="Back to the home screen"
     >
       {track ? <NowPlayingAmbient track={track} /> : <ClockAmbient />}
+
+      <div className="absolute right-6 top-5 flex items-center gap-3">
+        <div onPointerDown={openMissed}>
+          <MissedTextsBadge onOpen={() => {}} />
+        </div>
+        <DiscordHealthDot />
+      </div>
     </div>
   );
 }

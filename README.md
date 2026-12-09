@@ -24,7 +24,9 @@ Windows agent on the PC.
   a call, a tile with mute, deafen and leave, a call box with everyone's avatars and
   speaking rings, and a call sheet with per-person volume. Message toasts with GIFs.
 - **iPhone texts and calls:** popups over Bluetooth (Apple Notification Center Service),
-  with contact photos, and a missed badge that clears as you read on the phone. When the
+  with contact photos, and a missed badge that clears as you read on the phone. Group
+  chats show which group a text went to, and the missed list keeps each group's texts
+  together, naming who sent each. When the
   phone rings (Phone, FaceTime, WhatsApp, any app using iOS's call screen), a full-screen
   ring with Decline and Answer (the call itself stays on the phone); missed calls join
   the badge.

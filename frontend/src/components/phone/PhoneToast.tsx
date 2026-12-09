@@ -8,22 +8,25 @@ import { MESSAGES_GREEN, MISSED_CALL_RED, SenderAvatar } from "./SenderAvatar";
 /** Props for the PhoneToast component. */
 interface PhoneToastProps {
   toast: PhoneToastModel;
+  /** The screen was tapped somewhere else: leave now. */
+  tappedAway?: boolean;
   /** Removes the popup, once it has finished leaving. */
   onRemove: (id: number) => void;
 }
 
 /**
- * One text (or missed call) from the phone: who sent it and what it says. A thin bar counts down to it
- * going away; tapping sends it away sooner, and reading the text on the phone sends it
+ * One text (or missed call) from the phone: who sent it, the group chat it went to (if
+ * any), and what it says. A thin bar counts down to it
+ * going away; tapping it (or anywhere else) sends it away sooner, and reading the text on the phone sends it
  * away at once. It fades and folds as it leaves, like the Discord toasts.
  */
-export function PhoneToast({ toast, onRemove }: PhoneToastProps) {
+export function PhoneToast({ toast, tappedAway = false, onRemove }: PhoneToastProps) {
   const { notification, dismissedByPhone } = toast;
   const duration = phoneToastDuration(notification.body);
 
   const [leaving, setLeaving] = useState(false);
   const leave = useCallback(() => setLeaving(true), []);
-  const isLeaving = leaving || dismissedByPhone;
+  const isLeaving = leaving || dismissedByPhone || tappedAway;
 
   useEffect(() => {
     if (isLeaving) {
@@ -44,8 +47,14 @@ export function PhoneToast({ toast, onRemove }: PhoneToastProps) {
 
             <div className="min-w-0 flex-1">
               <div className="flex items-start gap-2">
-                <p className="min-w-0 flex-1 truncate text-base font-semibold text-white">
-                  {notification.title || notification.appName}
+                <p className="min-w-0 flex-1 truncate text-base text-white">
+                  <span className="font-semibold">{notification.title || notification.appName}</span>
+                  {notification.group && (
+                    <span className="text-sm text-gray-400">
+                      {" · "}
+                      {notification.group}
+                    </span>
+                  )}
                 </p>
                 <button
                   onClick={(e) => {

@@ -59,6 +59,9 @@ def on_signal(_connection, _sender, _path, _interface, signal, parameters) -> No
                 "appName": str(data.get("app_name") or ""),
                 "title": str(data.get("title") or ""),
                 "body": str(data.get("body") or ""),
+                # For a group text, the group's name; empty for a one-to-one text (and
+                # without the setup-phone.sh patch).
+                "subtitle": str(data.get("subtitle") or ""),
                 # ANCS category: 1 is an incoming call, 2 a missed call (needs the
                 # setup-phone.sh patch; 0 without it).
                 "categoryId": int(data.get("category_id") or 0),

@@ -169,7 +169,16 @@ export function HomePage() {
       <div className="relative z-20 flex h-full flex-col p-6">
         {/* Inside this layer, under the Discord corner and its overlays, so calls and
             toasts still show over ambient mode. */}
-        {isIdle && <AmbientScreen track={ambientTrack} onWake={wakeHome} />}
+        {isIdle && (
+          <AmbientScreen
+            track={ambientTrack}
+            onWake={wakeHome}
+            onOpenMissed={() => {
+              wakeHome();
+              setMissedOpen(true);
+            }}
+          />
+        )}
 
         <DiscordLayer>
           {error && (

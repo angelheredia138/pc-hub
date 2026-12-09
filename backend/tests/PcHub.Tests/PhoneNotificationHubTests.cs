@@ -209,6 +209,64 @@ public class PhoneNotificationHubTests
     }
 
     [Fact]
+    public void AGroupTextNamesItsGroup()
+    {
+        var hub = CreateHub();
+        using var subscription = Subscribe(hub);
+
+        var request = Text(title: "Alex");
+        request.Subtitle = "  The Crew ";
+        hub.Show(request);
+
+        var notification = Next(subscription, "show")!.Notification!;
+        Assert.Equal("Alex", notification.Title);
+        Assert.Equal("The Crew", notification.Group);
+        Assert.Equal("The Crew", LatestMissed(subscription)!.Single().Group);
+    }
+
+    [Fact]
+    public void AOneToOneTextHasNoGroup()
+    {
+        var hub = CreateHub();
+        using var subscription = Subscribe(hub);
+
+        hub.Show(Text());
+
+        var notification = Next(subscription, "show")!.Notification!;
+        Assert.Null(notification.Group);
+        Assert.Null(notification.GroupPhotoUrl);
+    }
+
+    [Fact]
+    public void OnlyMessagesSubtitlesAreGroups()
+    {
+        var hub = CreateHub("com.google.Gmail");
+        using var subscription = Subscribe(hub);
+
+        hub.Show(new PhoneNotificationRequest
+        {
+            Id = 4, AppId = "com.google.Gmail", Title = "Alex", Subtitle = "Invoice", Body = "Attached.",
+        });
+
+        Assert.Null(Next(subscription, "show")!.Notification!.Group);
+    }
+
+    [Fact]
+    public void LinksTheGroupsPhotoWhenThereIsOne()
+    {
+        var hub = CreateHub();
+        using var subscription = Subscribe(hub);
+
+        var request = Text(title: "Alex");
+        request.Subtitle = "kit ♡";
+        hub.Show(request);
+
+        var notification = Next(subscription, "show")!.Notification!;
+        Assert.Null(notification.PhotoUrl);
+        Assert.Equal("/api/phone/contacts/kit.png", notification.GroupPhotoUrl);
+    }
+
+    [Fact]
     public void ANewScreenStartsWithNoMissedTexts()
     {
         var hub = CreateHub();

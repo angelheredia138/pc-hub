@@ -1,7 +1,7 @@
 import { PhoneMissed, X } from "lucide-react";
 import { usePhone } from "../../hooks/usePhone";
 import { useClock } from "../../hooks/useClock";
-import { formatAgo, groupMissedTexts } from "../../utils/missedTexts";
+import { formatAgo, groupMissedTexts, groupTextSender } from "../../utils/missedTexts";
 import { SenderAvatar } from "./SenderAvatar";
 
 /** Props for the MissedTextsSheet component. */
@@ -10,13 +10,14 @@ interface MissedTextsSheetProps {
 }
 
 /**
- * The texts and missed calls still unread on the phone, by sender, newest sender first. Reading them on
- * the phone takes them off; Clear empties the Pi's list only.
+ * The texts and missed calls still unread on the phone, by conversation (a group chat or
+ * a person), newest first. A group's texts say who sent each. Reading them on the phone
+ * takes them off; Clear empties the Pi's list only.
  */
 export function MissedTextsSheet({ onClose }: MissedTextsSheetProps) {
   const { missed, clearMissed } = usePhone();
   const now = useClock();
-  const senders = groupMissedTexts(missed);
+  const conversations = groupMissedTexts(missed);
 
   const clear = () => {
     onClose();
@@ -60,24 +61,24 @@ export function MissedTextsSheet({ onClose }: MissedTextsSheetProps) {
         </div>
 
         <div className="min-h-0 overflow-y-auto px-5 pb-5">
-          {senders.length === 0 ? (
+          {conversations.length === 0 ? (
             <p className="py-6 text-center text-gray-400">You're all caught up.</p>
           ) : (
             <ul className="flex flex-col gap-4">
-              {senders.map((sender) => (
-                <li key={sender.key} className="flex gap-3">
+              {conversations.map((conversation) => (
+                <li key={conversation.key} className="flex gap-3">
                   <SenderAvatar
-                    name={sender.title}
-                    photoUrl={sender.photoUrl}
-                    badge={sender.texts.at(-1)?.kind ?? "text"}
+                    name={conversation.title}
+                    photoUrl={conversation.photoUrl}
+                    badge={conversation.texts.at(-1)?.kind ?? "text"}
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
-                      <p className="min-w-0 flex-1 truncate font-semibold text-white">{sender.title}</p>
-                      <span className="shrink-0 text-xs text-gray-500">{formatAgo(sender.latestAt, now)}</span>
+                      <p className="min-w-0 flex-1 truncate font-semibold text-white">{conversation.title}</p>
+                      <span className="shrink-0 text-xs text-gray-500">{formatAgo(conversation.latestAt, now)}</span>
                     </div>
                     <div className="mt-1 flex flex-col gap-1">
-                      {sender.texts.map((t, i) =>
+                      {conversation.texts.map((t, i) =>
                         t.kind === "missedCall" ? (
                           <p
                             key={`${t.id}:${t.receivedAt}:${i}`}
@@ -91,6 +92,9 @@ export function MissedTextsSheet({ onClose }: MissedTextsSheetProps) {
                             key={`${t.id}:${t.receivedAt}:${i}`}
                             className="line-clamp-3 whitespace-pre-line wrap-break-word text-sm text-gray-200"
                           >
+                            {conversation.isGroup && groupTextSender(t) && (
+                              <span className="font-semibold text-gray-400">{groupTextSender(t)}: </span>
+                            )}
                             {t.body}
                           </p>
                         ),

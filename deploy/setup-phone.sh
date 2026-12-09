@@ -96,6 +96,52 @@ patch("observer/device_comm.py",
       "                category_id=self.categories.get(attrs.id, 0),\n")
 PY
 
+# ancs4linux asks the phone for a notification's title and message but not its
+# subtitle, which is where iOS puts a group chat's name (title "Iris", subtitle "Family",
+# message "on my way"). Ask for it too and pass it on as "subtitle" in ShowNotification.
+# The phone answers attributes in the order asked, so the parser reads it between the
+# title and the message.
+step "Patching ancs4linux to pass on subtitles"
+python3 - "$SRC/ancs4linux" <<'PY'
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+
+
+def patch(path: str, old: str, new: str) -> None:
+    file = root / path
+    text = file.read_text()
+    if text.count(old) != 1:
+        sys.exit(f"Could not patch {file}; has ancs4linux changed?")
+    file.write_text(text.replace(old, new))
+
+
+patch("observer/ancs/builders.py",
+      '"<BIBBHBH",\n',
+      '"<BIBBHBHBH",\n')
+patch("observer/ancs/builders.py",
+      "            NotificationAttributeID.Title,\n            USHORT_MAX,\n",
+      "            NotificationAttributeID.Title,\n            USHORT_MAX,\n"
+      "            NotificationAttributeID.Subtitle,\n            USHORT_MAX,\n")
+patch("observer/ancs/parsers.py",
+      "    title: str\n",
+      "    title: str\n    subtitle: str\n")
+patch("observer/ancs/parsers.py",
+      "        title, msg = parse_string(msg)\n",
+      "        title, msg = parse_string(msg)\n        subtitle, msg = parse_string(msg)\n")
+patch("observer/ancs/parsers.py",
+      "            title=title,\n",
+      "            title=title,\n            subtitle=subtitle,\n")
+patch("common/apis.py",
+      "    category_id: int = 0\n",
+      "    category_id: int = 0\n    subtitle: str = \"\"\n")
+patch("observer/device_comm.py",
+      "                category_id=self.categories.get(attrs.id, 0),\n",
+      "                category_id=self.categories.get(attrs.id, 0),\n"
+      "                subtitle=attrs.subtitle,\n")
+PY
+
 # ancs4linux asks for PyGObject 3.50, which needs a newer GLib than Debian 12 has. The
 # Pi's own PyGObject (3.42) runs it fine, so the virtualenv reuses it and the package is
 # installed without its pinned dependencies.

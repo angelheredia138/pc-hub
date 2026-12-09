@@ -24,6 +24,12 @@ public sealed class PhoneNotificationRequest
     public string Body { get; set; } = string.Empty;
 
     /// <summary>
+    /// The notification's subtitle. For a group text in Messages, the group's name; empty
+    /// for a one-to-one text.
+    /// </summary>
+    public string Subtitle { get; set; } = string.Empty;
+
+    /// <summary>
     /// The ANCS category: <see cref="PhoneCategories.IncomingCall"/>,
     /// <see cref="PhoneCategories.MissedCall"/>, or another (0 when unknown).
     /// </summary>
@@ -73,6 +79,8 @@ public static class PhoneNotificationKinds
 /// <param name="ReceivedAt">When the Pi received it.</param>
 /// <param name="PhotoUrl">The sender's contact photo on the Pi, or null to draw initials.</param>
 /// <param name="Kind">A <see cref="PhoneNotificationKinds"/> value.</param>
+/// <param name="Group">For a group text, the group's name; null for a one-to-one text.</param>
+/// <param name="GroupPhotoUrl">The group's photo on the Pi, or null to draw its initials.</param>
 public sealed record PhoneNotification(
     uint Id,
     string AppId,
@@ -81,25 +89,31 @@ public sealed record PhoneNotification(
     string Body,
     DateTimeOffset ReceivedAt,
     string? PhotoUrl = null,
-    string Kind = PhoneNotificationKinds.Text);
+    string Kind = PhoneNotificationKinds.Text,
+    string? Group = null,
+    string? GroupPhotoUrl = null);
 
 /// <summary>
 /// One text (or missed call) the Pi showed that is still unread on the phone.
 /// </summary>
-/// <param name="Id">The phone's id for its notification. iOS reuses one per conversation,
-/// so several texts can share it, and reading the conversation clears them all.</param>
+/// <param name="Id">The phone's id for its notification. iOS gives each text its own; an
+/// updated notification may repeat one.</param>
 /// <param name="Title">Who sent it.</param>
 /// <param name="Body">What it says.</param>
 /// <param name="ReceivedAt">When the Pi received it.</param>
 /// <param name="PhotoUrl">The sender's contact photo on the Pi, or null to draw initials.</param>
 /// <param name="Kind">A <see cref="PhoneNotificationKinds"/> value.</param>
+/// <param name="Group">For a group text, the group's name; null for a one-to-one text.</param>
+/// <param name="GroupPhotoUrl">The group's photo on the Pi, or null to draw its initials.</param>
 public sealed record MissedText(
     uint Id,
     string Title,
     string Body,
     DateTimeOffset ReceivedAt,
     string? PhotoUrl = null,
-    string Kind = PhoneNotificationKinds.Text);
+    string Kind = PhoneNotificationKinds.Text,
+    string? Group = null,
+    string? GroupPhotoUrl = null);
 
 /// <summary>
 /// The phone ringing, as the browser receives it.
