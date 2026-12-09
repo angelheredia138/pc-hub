@@ -19,6 +19,8 @@ export interface HubSettings {
   tiles: TileSetting[];
   /** Minutes without a touch before home turns ambient; 0 is off. */
   ambientMinutes: number;
+  /** Whether the PC dings for a text and rings for a call. */
+  pcSounds: boolean;
 }
 
 /** One contact photo on the Pi. */

@@ -165,7 +165,7 @@ public static class AgentErrorCodes
 /// <param name="Volume">For <c>setUserVolume</c>, 0–200; for the <c>audio.*</c> volume setters, 0–100.</param>
 /// <param name="DeviceId">For <c>audio.setOutput</c>: an <see cref="AudioOutputDto.Id"/>.</param>
 /// <param name="SessionId">For the <c>audio.setSession*</c> commands: an <see cref="AudioSessionDto.Id"/>.</param>
-/// <param name="Mode">For <c>display.setMode</c>: one of <see cref="DisplayModes"/>.</param>
+/// <param name="Mode">For <c>display.setMode</c>: one of <see cref="DisplayModes"/>; for <c>sound.play</c>, one of <see cref="SoundNames"/>.</param>
 public sealed record AgentCommand(
     string Id,
     string Cmd,
@@ -247,6 +247,24 @@ public static class AgentCommandNames
 
     /// <summary>Shows both monitors, or the main one only: <see cref="AgentCommand.Mode"/>.</summary>
     public const string DisplaySetMode = "display.setMode";
+
+    /// <summary>Plays a phone sound on the PC: <see cref="AgentCommand.Mode"/> is one of <see cref="SoundNames"/>.</summary>
+    public const string SoundPlay = "sound.play";
+
+    /// <summary>Stops the phone sound playing on the PC, such as the ring once a call stops ringing.</summary>
+    public const string SoundStop = "sound.stop";
+}
+
+/// <summary>
+/// The values of <see cref="AgentCommand.Mode"/> for <c>sound.play</c>.
+/// </summary>
+public static class SoundNames
+{
+    /// <summary>A text arrived: a short ding, once.</summary>
+    public const string Text = "text";
+
+    /// <summary>The phone is ringing: a ringtone on a loop until <c>sound.stop</c>.</summary>
+    public const string Ring = "ring";
 }
 
 /// <summary>

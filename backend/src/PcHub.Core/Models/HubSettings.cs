@@ -22,6 +22,12 @@ public sealed record HubSettings
     /// </summary>
     public int AmbientMinutes { get; init; } = DefaultAmbientMinutes;
 
+    /// <summary>
+    /// Whether the PC plays a ding for a text and a ringtone for a call, through the
+    /// agent. On unless turned off.
+    /// </summary>
+    public bool PcSounds { get; init; } = true;
+
     /// <summary>The ambient delay when nothing has been chosen.</summary>
     public const int DefaultAmbientMinutes = 2;
 

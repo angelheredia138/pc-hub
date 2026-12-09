@@ -98,6 +98,8 @@ builder.Services.AddOptions<AudioOptions>()
     .Bind(builder.Configuration.GetSection(AudioOptions.SectionName));
 builder.Services.AddOptions<DisplayOptions>()
     .Bind(builder.Configuration.GetSection(DisplayOptions.SectionName));
+builder.Services.AddOptions<SoundOptions>()
+    .Bind(builder.Configuration.GetSection(SoundOptions.SectionName));
 
 builder.Services.AddSingleton<AgentEventBus>();
 builder.Services.AddSingleton<IAgentEventSink>(provider => provider.GetRequiredService<AgentEventBus>());
@@ -122,6 +124,7 @@ builder.Services.AddSingleton<IPowerControl, WindowsPower>();
 builder.Services.AddSingleton<DisplayService>();
 builder.Services.AddSingleton<IDisplayControl>(provider => provider.GetRequiredService<DisplayService>());
 builder.Services.AddHostedService(provider => provider.GetRequiredService<DisplayService>());
+builder.Services.AddSingleton<ISoundControl, SoundService>();
 builder.Services.AddSingleton<PcCommandHandler>();
 
 builder.Services.AddSingleton<KnownCallChannels>();

@@ -102,7 +102,14 @@ public sealed partial class FileHubSettingsStore : IHubSettingsStore
             ? settings.AmbientMinutes
             : HubSettings.DefaultAmbientMinutes;
 
-        return new HubSettings { Theme = theme, AlbumTint = settings.AlbumTint, Tiles = tiles, AmbientMinutes = ambient };
+        return new HubSettings
+        {
+            Theme = theme,
+            AlbumTint = settings.AlbumTint,
+            Tiles = tiles,
+            AmbientMinutes = ambient,
+            PcSounds = settings.PcSounds,
+        };
     }
 
     private HubSettings Load()

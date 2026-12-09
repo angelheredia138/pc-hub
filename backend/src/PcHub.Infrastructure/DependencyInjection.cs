@@ -119,6 +119,9 @@ public static class DependencyInjection
         services.AddSingleton<IPcStateStream>(provider => provider.GetRequiredService<AgentStateStore>());
         services.AddSingleton<IPcService, PcService>();
 
+        // The phone's ding and ringtone, played on the PC through the agent.
+        services.AddHostedService<PhoneSoundForwarder>();
+
         return services;
     }
 }

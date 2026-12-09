@@ -4,7 +4,7 @@ using PcHubAgent.Models;
 namespace PcHubAgent.Pc;
 
 /// <summary>
-/// Executes the Pi's <c>audio.*</c>, <c>media.*</c>, <c>power.*</c> and <c>display.*</c> commands.
+/// Executes the Pi's <c>audio.*</c>, <c>media.*</c>, <c>power.*</c>, <c>display.*</c> and <c>sound.*</c> commands.
 /// </summary>
 public class PcCommandHandler
 {
@@ -12,6 +12,7 @@ public class PcCommandHandler
     private readonly IMediaControl Media;
     private readonly IPowerControl Power;
     private readonly IDisplayControl Display;
+    private readonly ISoundControl Sound;
     private readonly ILogger<PcCommandHandler> Logger;
 
     /// <summary>
@@ -21,18 +22,21 @@ public class PcCommandHandler
     /// <param name="media">The PC's media session.</param>
     /// <param name="power">Lock, restart and shut down.</param>
     /// <param name="display">The second monitor.</param>
+    /// <param name="sound">The phone's sounds.</param>
     /// <param name="logger">The logger instance.</param>
     public PcCommandHandler(
         IAudioControl audio,
         IMediaControl media,
         IPowerControl power,
         IDisplayControl display,
+        ISoundControl sound,
         ILogger<PcCommandHandler> logger)
     {
         Audio = audio;
         Media = media;
         Power = power;
         Display = display;
+        Sound = sound;
         Logger = logger;
     }
 
@@ -40,12 +44,13 @@ public class PcCommandHandler
     /// Whether a command is one of this handler's.
     /// </summary>
     /// <param name="cmd">The command name.</param>
-    /// <returns>True for <c>audio.*</c>, <c>media.*</c>, <c>power.*</c> and <c>display.*</c>.</returns>
+    /// <returns>True for <c>audio.*</c>, <c>media.*</c>, <c>power.*</c>, <c>display.*</c> and <c>sound.*</c>.</returns>
     public static bool Handles(string cmd) =>
         cmd.StartsWith("audio.", StringComparison.Ordinal)
         || cmd.StartsWith("media.", StringComparison.Ordinal)
         || cmd.StartsWith("power.", StringComparison.Ordinal)
-        || cmd.StartsWith("display.", StringComparison.Ordinal);
+        || cmd.StartsWith("display.", StringComparison.Ordinal)
+        || cmd.StartsWith("sound.", StringComparison.Ordinal);
 
     /// <summary>
     /// Executes a command.
@@ -102,6 +107,12 @@ public class PcCommandHandler
                 case AgentCommandNames.DisplaySetMode:
                     Display.SetMode(command.Mode!);
                     break;
+                case AgentCommandNames.SoundPlay:
+                    Sound.Play(command.Mode!);
+                    break;
+                case AgentCommandNames.SoundStop:
+                    Sound.Stop();
+                    break;
             }
 
             return new ResponseMessage(command.Id, true);
@@ -151,12 +162,14 @@ public class PcCommandHandler
                 BadRequest("audio.setSessionMute requires a sessionId and a value."),
             AgentCommandNames.DisplaySetMode when command.Mode is not (DisplayModes.Both or DisplayModes.MainOnly) =>
                 BadRequest("display.setMode requires a mode of both or mainOnly."),
+            AgentCommandNames.SoundPlay when command.Mode is not (SoundNames.Text or SoundNames.Ring) =>
+                BadRequest("sound.play requires a mode of text or ring."),
             AgentCommandNames.AudioSetVolume or AgentCommandNames.AudioSetMute or AgentCommandNames.AudioSetOutput
                 or AgentCommandNames.AudioGetSessions or AgentCommandNames.AudioSetSessionVolume
                 or AgentCommandNames.AudioSetSessionMute or AgentCommandNames.MediaPlayPause
                 or AgentCommandNames.MediaNext or AgentCommandNames.MediaPrevious
                 or AgentCommandNames.PowerLock or AgentCommandNames.PowerRestart or AgentCommandNames.PowerShutdown
-                or AgentCommandNames.DisplaySetMode => null,
+                or AgentCommandNames.DisplaySetMode or AgentCommandNames.SoundPlay or AgentCommandNames.SoundStop => null,
             _ => BadRequest($"Unknown command '{command.Cmd}'.")
         };
     }

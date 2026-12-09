@@ -106,6 +106,21 @@ public sealed class HubSettingsTests : IDisposable
     }
 
     [Fact]
+    public void AFileFromBeforePcSoundsHasThemOn()
+    {
+        Directory.CreateDirectory(Folder);
+        File.WriteAllText(Path.Combine(Folder, FileHubSettingsStore.FileName), """{ "theme": "rose", "albumTint": false }""");
+
+        Assert.True(CreateStore().Get().PcSounds);
+    }
+
+    [Fact]
+    public void TurningPcSoundsOffIsKept()
+    {
+        Assert.False(FileHubSettingsStore.Normalize(new HubSettings { PcSounds = false }).PcSounds);
+    }
+
+    [Fact]
     public void FallsBackToDefaultsWhenTheFileIsBroken()
     {
         Directory.CreateDirectory(Folder);

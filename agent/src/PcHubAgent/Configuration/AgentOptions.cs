@@ -202,3 +202,23 @@ public class DisplayOptions
     /// </summary>
     public string SecondMonitor { get; set; } = string.Empty;
 }
+
+/// <summary>
+/// The phone's sounds on the PC. Paths to .wav files; empty turns that sound off.
+/// </summary>
+public class SoundOptions
+{
+    /// <summary>
+    /// The configuration section name.
+    /// </summary>
+    public const string SectionName = "Sounds";
+
+    /// <summary>Played once for a text.</summary>
+    public string Text { get; set; } = @"C:\Windows\Media\Windows Notify Messaging.wav";
+
+    /// <summary>Looped while the phone rings.</summary>
+    public string Ring { get; set; } = @"C:\Windows\Media\Ring06.wav";
+
+    /// <summary>The longest the ring loops if the Pi never says the call stopped.</summary>
+    public TimeSpan MaxRing { get; set; } = TimeSpan.FromSeconds(45);
+}

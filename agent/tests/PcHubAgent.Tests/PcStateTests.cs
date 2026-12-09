@@ -279,8 +279,9 @@ public class PcCommandHandlerTests
     private readonly FakeMedia Media = new();
     private readonly FakePower Power = new();
     private readonly FakeDisplay Display = new();
+    private readonly FakeSound Sound = new();
 
-    private PcCommandHandler Handler => new(Audio, Media, Power, Display, NullLogger<PcCommandHandler>.Instance);
+    private PcCommandHandler Handler => new(Audio, Media, Power, Display, Sound, NullLogger<PcCommandHandler>.Instance);
 
     [Fact]
     public void OnlyAudioAndMediaCommandsAreHandledHere()
@@ -289,6 +290,8 @@ public class PcCommandHandlerTests
         Assert.True(PcCommandHandler.Handles(AgentCommandNames.MediaNext));
         Assert.True(PcCommandHandler.Handles(AgentCommandNames.PowerShutdown));
         Assert.True(PcCommandHandler.Handles(AgentCommandNames.DisplaySetMode));
+        Assert.True(PcCommandHandler.Handles(AgentCommandNames.SoundPlay));
+        Assert.True(PcCommandHandler.Handles(AgentCommandNames.SoundStop));
         Assert.False(PcCommandHandler.Handles(AgentCommandNames.SetSelfMute));
         Assert.False(PcCommandHandler.Handles("audio"));
     }
@@ -414,6 +417,29 @@ public class PcCommandHandlerTests
         Assert.Equal(AgentErrorCodes.DisplayUnavailable, response.Error!.Code);
     }
 
+    [Theory]
+    [InlineData(SoundNames.Text)]
+    [InlineData(SoundNames.Ring)]
+    public async Task PhoneSoundsReachTheSpeakers(string sound)
+    {
+        var response = await Handler.HandleAsync(new AgentCommand("c1", AgentCommandNames.SoundPlay, Mode: sound));
+        await Handler.HandleAsync(new AgentCommand("c2", AgentCommandNames.SoundStop));
+
+        Assert.True(response.Ok);
+        Assert.Equal(new[] { sound, "stop" }, Sound.Calls);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("beep")]
+    public async Task AnUnknownSoundIsABadRequest(string? sound)
+    {
+        var response = await Handler.HandleAsync(new AgentCommand("c1", AgentCommandNames.SoundPlay, Mode: sound));
+
+        Assert.Equal(AgentErrorCodes.BadRequest, response.Error!.Code);
+        Assert.Empty(Sound.Calls);
+    }
+
     [Fact]
     public async Task NothingPlayingIsMediaUnavailable()
     {
@@ -487,6 +513,15 @@ public class PcCommandHandlerTests
 
             Mode = mode;
         }
+    }
+
+    private sealed class FakeSound : ISoundControl
+    {
+        public List<string> Calls { get; } = new();
+
+        public void Play(string name) => Calls.Add(name);
+
+        public void Stop() => Calls.Add("stop");
     }
 
     private sealed class FakeMedia : IMediaControl

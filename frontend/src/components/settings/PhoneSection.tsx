@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bluetooth, BluetoothSearching, Smartphone } from "lucide-react";
+import { useSettings } from "../../context/SettingsContext";
 import * as settingsService from "../../services/settingsService";
 import type { PhoneLinkStatus } from "../../models/settings";
+import { Toggle } from "./Toggle";
 
 /** How often the link is checked: quickly while pairing, to catch the new phone. */
 const PAIRING_POLL_MS = 2000;
@@ -10,8 +12,11 @@ const IDLE_POLL_MS = 10000;
 /**
  * The phone's Bluetooth link: who's connected, and pairing a new phone. Pairing
  * advertises the hub as "PC Hub" for two minutes; it stops early once a phone pairs.
+ * Also the switch for the PC's ding and ringtone.
  */
 export function PhoneSection() {
+  const { settings, update } = useSettings();
+  const pcSounds = settings.pcSounds ?? true;
   const [status, setStatus] = useState<PhoneLinkStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -110,6 +115,18 @@ export function PhoneSection() {
           </div>
         </button>
       )}
+
+      <div className="flex items-center justify-between gap-4 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+        <div>
+          <p className="font-semibold text-white">Sounds on the PC</p>
+          <p className="text-sm text-gray-400">A ding for each text and a ringtone while a call rings.</p>
+        </div>
+        <Toggle
+          checked={pcSounds}
+          onChange={(on) => void update({ ...settings, pcSounds: on })}
+          label="Sounds on the PC"
+        />
+      </div>
 
       {status?.justPaired && !pairing && (
         <p className="text-sm text-accent-light">Paired with {status.justPaired}.</p>
