@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bluetooth, BluetoothSearching, Smartphone } from "lucide-react";
 import { useSettings } from "../../context/SettingsContext";
+import { usePhone } from "../../hooks/usePhone";
 import * as settingsService from "../../services/settingsService";
 import type { PhoneLinkStatus } from "../../models/settings";
 import { Toggle } from "./Toggle";
@@ -17,6 +18,7 @@ const IDLE_POLL_MS = 10000;
 export function PhoneSection() {
   const { settings, update } = useSettings();
   const pcSounds = settings.pcSounds ?? true;
+  const { battery } = usePhone();
   const [status, setStatus] = useState<PhoneLinkStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -79,6 +81,7 @@ export function PhoneSection() {
           </p>
           <p className="text-sm text-gray-400">
             {status?.connectedDevice ? "Connected. Texts show up here." : "Texts appear once your phone reconnects."}
+            {status?.connectedDevice && battery !== null && ` · ${battery}% battery`}
             {status && ` · ${status.pairedCount} paired`}
           </p>
         </div>

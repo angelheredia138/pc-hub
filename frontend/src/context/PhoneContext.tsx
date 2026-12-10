@@ -4,7 +4,7 @@ import { useAuth } from "../hooks/useAuth";
 import type { MissedText, PhoneCall } from "../models/phone";
 import { applyPhoneEvent, removePhoneToast, type PhoneToast } from "../utils/phoneToasts";
 
-/** The phone's state for every screen: popups, texts still unread, and a ringing call. */
+/** The phone's state for every screen: popups, texts still unread, a ringing call, and its battery. */
 interface PhoneContextValue {
   /** Popups on screen, newest first. */
   toasts: PhoneToast[];
@@ -20,6 +20,8 @@ interface PhoneContextValue {
   respondToCall: (answer: boolean) => Promise<void>;
   /** Stops showing the ringing call here; the phone keeps ringing. */
   hideCall: () => void;
+  /** The phone's battery level in percent; null when no phone is connected or it's unknown. */
+  battery: number | null;
 }
 
 const PhoneContext = createContext<PhoneContextValue | null>(null);
@@ -34,6 +36,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const [missed, setMissed] = useState<MissedText[]>([]);
   const [ringing, setRinging] = useState<PhoneCall | null>(null);
   const [hiddenCallId, setHiddenCallId] = useState<number | null>(null);
+  const [battery, setBattery] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -45,6 +48,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
         setMissed(event.missed);
       } else if (event.type === "call") {
         setRinging(event.call ?? null);
+      } else if (event.type === "battery") {
+        setBattery(event.percentage ?? null);
       } else {
         setToasts((current) => applyPhoneEvent(current, event));
       }
@@ -56,6 +61,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       setToasts([]);
       setMissed([]);
       setRinging(null);
+      setBattery(null);
     };
   }, [isAuthenticated]);
 
@@ -89,7 +95,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const call = ringing && ringing.id !== hiddenCallId ? ringing : null;
 
   return (
-    <PhoneContext.Provider value={{ toasts, removeToast, missed, clearMissed, call, respondToCall, hideCall }}>
+    <PhoneContext.Provider value={{ toasts, removeToast, missed, clearMissed, call, respondToCall, hideCall, battery }}>
       {children}
     </PhoneContext.Provider>
   );

@@ -142,7 +142,7 @@ public class PhoneCallTests
         using var subscription = hub.Subscribe();
         var events = Drain(subscription);
 
-        Assert.Equal(["missed", "call"], events.Select(e => e.Type));
+        Assert.Equal(["missed", "call", "battery"], events.Select(e => e.Type));
         Assert.Equal(40u, events[1].Call!.Id);
     }
 

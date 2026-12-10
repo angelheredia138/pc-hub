@@ -35,6 +35,12 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
     /// </summary>
     internal static readonly TimeSpan RingLifetime = TimeSpan.FromMinutes(2);
 
+    /// <summary>
+    /// How long a battery level is trusted without being heard again. The bridge re-sends
+    /// it every minute, so this only matters when the bridge itself has stopped.
+    /// </summary>
+    internal static readonly TimeSpan BatteryLifetime = TimeSpan.FromMinutes(3);
+
     /// <summary>What a missed call says when the phone gives only the caller.</summary>
     internal const string MissedCallText = "Missed call";
 
@@ -44,6 +50,8 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
     private readonly HashSet<string> AllowedApps;
     private readonly bool ShowCalls;
     private Ringing? CurrentCall;
+    private int? BatteryPercentage;
+    private DateTimeOffset BatteryHeardAt;
     private readonly IContactPhotoStore Photos;
     private readonly TimeProvider Clock;
     private readonly ILogger<PhoneNotificationHub> Logger;
@@ -153,6 +161,21 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
     }
 
     /// <inheritdoc />
+    public void SetBattery(int? percentage)
+    {
+        lock (Gate)
+        {
+            var changed = CurrentBattery() != percentage;
+            BatteryPercentage = percentage;
+            BatteryHeardAt = Clock.GetUtcNow();
+            if (changed)
+            {
+                Publish(PhoneEvent.Battery(percentage));
+            }
+        }
+    }
+
+    /// <inheritdoc />
     public IPhoneEventSubscription Subscribe()
     {
         var subscription = new Subscription(this);
@@ -165,6 +188,9 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
             {
                 subscription.Channel.Writer.TryWrite(PhoneEvent.CallChanged(ringing.Call));
             }
+
+            // Even when unknown, so a screen that reconnects drops a level it had before.
+            subscription.Channel.Writer.TryWrite(PhoneEvent.Battery(CurrentBattery()));
         }
 
         return subscription;
@@ -225,6 +251,10 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
             Publish(PhoneEvent.CallChanged(call));
         }
     }
+
+    /// <summary>The battery level, unless it hasn't been heard for too long. Call under <see cref="Gate"/>.</summary>
+    private int? CurrentBattery() =>
+        Clock.GetUtcNow() - BatteryHeardAt > BatteryLifetime ? null : BatteryPercentage;
 
     /// <summary>The call ringing now, forgetting one that has rung too long. Call under <see cref="Gate"/>.</summary>
     private Ringing? RingingCall()

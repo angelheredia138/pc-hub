@@ -46,6 +46,16 @@ public sealed class PhoneNotificationRequest
 }
 
 /// <summary>
+/// The phone's battery level, as the bridge on the Pi posts it.
+/// </summary>
+public sealed class PhoneBatteryRequest
+{
+    /// <summary>The level in percent; null when no phone is connected or it reports none.</summary>
+    [Range(0, 100)]
+    public int? Percentage { get; set; }
+}
+
+/// <summary>
 /// The ANCS notification categories the hub treats specially. Every app that rings
 /// through iOS's call screen (Phone, FaceTime, WhatsApp...) uses the call categories.
 /// </summary>
@@ -137,19 +147,21 @@ public sealed record PhoneCall(
 /// <summary>
 /// One message on the browser's phone event stream: a notification to show, the id of
 /// one the phone has dismissed (read or cleared on the phone itself), or the texts still
-/// unread on the phone, or the call ringing now.
+/// unread on the phone, the call ringing now, or the phone's battery level.
 /// </summary>
-/// <param name="Type">"show", "dismiss", "missed" or "call".</param>
+/// <param name="Type">"show", "dismiss", "missed", "call" or "battery".</param>
 /// <param name="Notification">The notification, for "show".</param>
 /// <param name="Id">The notification's id, for "show" and "dismiss".</param>
 /// <param name="Missed">Every text still unread on the phone, oldest first, for "missed".</param>
 /// <param name="Call">For "call": the call ringing now, or null once it stops.</param>
+/// <param name="Percentage">For "battery": the phone's level in percent, or null when unknown.</param>
 public sealed record PhoneEvent(
     string Type,
     PhoneNotification? Notification,
     uint? Id,
     IReadOnlyList<MissedText>? Missed = null,
-    PhoneCall? Call = null)
+    PhoneCall? Call = null,
+    int? Percentage = null)
 {
     /// <summary>A notification to show.</summary>
     public static PhoneEvent Show(PhoneNotification notification) => new("show", notification, notification.Id);
@@ -162,4 +174,7 @@ public sealed record PhoneEvent(
 
     /// <summary>The phone started ringing, or (null) stopped.</summary>
     public static PhoneEvent CallChanged(PhoneCall? call) => new("call", null, call?.Id, null, call);
+
+    /// <summary>The phone's battery level changed, or (null) is no longer known.</summary>
+    public static PhoneEvent Battery(int? percentage) => new("battery", null, null, Percentage: percentage);
 }

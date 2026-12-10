@@ -23,6 +23,7 @@ import { DiscordHealthDot } from "../components/discord/DiscordHealthDot";
 import { PowerSheet } from "../components/power/PowerSheet";
 import { GoodnightScreen } from "../components/power/GoodnightScreen";
 import { MissedTextsBadge } from "../components/phone/MissedTextsBadge";
+import { PhoneBattery } from "../components/phone/PhoneBattery";
 import { MissedTextsSheet } from "../components/phone/MissedTextsSheet";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { useSettings } from "../context/SettingsContext";
@@ -221,7 +222,8 @@ export function HomePage() {
           </div>
           <div className="flex flex-col items-end gap-1">
             <WeatherNow />
-            <div className="pr-2">
+            <div className="flex items-center gap-2 pr-2">
+              <PhoneBattery />
               <DiscordHealthDot />
             </div>
           </div>

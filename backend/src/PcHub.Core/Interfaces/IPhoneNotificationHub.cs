@@ -47,8 +47,17 @@ public interface IPhoneNotificationHub
     string? RingingDevice(uint callId);
 
     /// <summary>
+    /// Records the phone's battery level and tells every screen when it changed. The
+    /// bridge re-sends it every minute; a level not heard again for a few minutes is
+    /// treated as unknown.
+    /// </summary>
+    /// <param name="percentage">The level in percent; null when no phone is connected.</param>
+    void SetBattery(int? percentage);
+
+    /// <summary>
     /// Starts receiving events, beginning with the current missed texts, then the call
-    /// ringing now if there is one. Dispose the subscription to stop.
+    /// ringing now if there is one, then the battery level (null when unknown). Dispose
+    /// the subscription to stop.
     /// </summary>
     IPhoneEventSubscription Subscribe();
 }

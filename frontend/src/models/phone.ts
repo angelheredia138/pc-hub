@@ -72,4 +72,6 @@ export type PhoneEvent =
   /** Every text still unread on the phone, oldest first; replaces any earlier list. */
   | { type: "missed"; notification: null; id: null; missed: MissedText[] }
   /** The call ringing now, or null once it stops. */
-  | { type: "call"; notification: null; id: number | null; call: PhoneCall | null };
+  | { type: "call"; notification: null; id: number | null; call: PhoneCall | null }
+  /** The phone's battery level in percent, or null once it's no longer known. */
+  | { type: "battery"; notification: null; id: null; percentage: number | null };

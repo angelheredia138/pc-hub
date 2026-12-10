@@ -13,8 +13,8 @@ using PcHub.Core.Models;
 namespace PcHub.Api.Controllers;
 
 /// <summary>
-/// iPhone notifications: the bridge on the Pi posts them in, and every open screen
-/// receives them over a WebSocket.
+/// iPhone notifications and battery level: the bridge on the Pi posts them in, and every
+/// open screen receives them over a WebSocket.
 /// <para>
 /// Two different doors. Posting is open only to the Pi itself (loopback), since Kestrel
 /// listens on every interface and anything else on the LAN could otherwise put words on
@@ -90,6 +90,22 @@ public class PhoneController : ControllerBase
         }
 
         Hub.Dismiss(id);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// The phone's battery level, as BlueZ reports it. Loopback only.
+    /// </summary>
+    /// <returns>204; 403 off the Pi; 503 when disabled.</returns>
+    [HttpPost("battery")]
+    public IActionResult Battery([FromBody] PhoneBatteryRequest request)
+    {
+        if (Gate() is { } refused)
+        {
+            return refused;
+        }
+
+        Hub.SetBattery(request.Percentage);
         return NoContent();
     }
 

@@ -2,6 +2,7 @@ import type { PointerEvent } from "react";
 import { useClock } from "../../hooks/useClock";
 import { DiscordHealthDot } from "../discord/DiscordHealthDot";
 import { MissedTextsBadge } from "../phone/MissedTextsBadge";
+import { PhoneBattery } from "../phone/PhoneBattery";
 import { formatClock } from "../../utils/clock";
 import { swallowNextClick } from "../../utils/swallowClick";
 import { Clock } from "./ClockWeather";
@@ -28,7 +29,7 @@ interface AmbientScreenProps {
  * its cover large over a blurred copy of itself with the title, artist and a small
  * clock; otherwise a big clock and date over the theme's glow. A tap anywhere returns
  * home (and goes no further); a tap on the missed badge in the corner returns home with
- * the list open. The corner also keeps Discord's health dot. Calls, message toasts and
+ * the list open. The corner also keeps the phone's battery and Discord's health dot. Calls, message toasts and
  * text popups still appear above.
  */
 export function AmbientScreen({ track, onWake, onOpenMissed }: AmbientScreenProps) {
@@ -56,6 +57,7 @@ export function AmbientScreen({ track, onWake, onOpenMissed }: AmbientScreenProp
         <div onPointerDown={openMissed}>
           <MissedTextsBadge onOpen={() => {}} />
         </div>
+        <PhoneBattery />
         <DiscordHealthDot />
       </div>
     </div>

@@ -51,12 +51,17 @@ public class PhoneNotificationHubTests
         Body = body,
     };
 
-    /// <summary>Subscribes and takes the missed list every new screen gets first.</summary>
+    /// <summary>
+    /// Subscribes and takes the missed list and battery level every new screen gets first
+    /// (with no call ringing).
+    /// </summary>
     private static IPhoneEventSubscription Subscribe(PhoneNotificationHub hub)
     {
         var subscription = hub.Subscribe();
         Assert.True(subscription.Events.TryRead(out var first));
         Assert.Equal("missed", first!.Type);
+        Assert.True(subscription.Events.TryRead(out var second));
+        Assert.Equal("battery", second!.Type);
         return subscription;
     }
 
@@ -179,6 +184,8 @@ public class PhoneNotificationHubTests
         Assert.True(late.Events.TryRead(out var first));
         Assert.Equal("missed", first!.Type);
         Assert.Single(first.Missed!);
+        Assert.True(late.Events.TryRead(out var second));
+        Assert.Equal("battery", second!.Type);
         Assert.False(late.Events.TryRead(out _));
     }
 
@@ -401,5 +408,51 @@ public class PhoneNotificationHubTests
 
         Assert.True(subscription.Events.TryRead(out var first));
         Assert.Equal(new[] { "newer" }, first!.Missed!.Select(m => m.Body));
+    }
+
+    [Fact]
+    public void SendsTheBatteryOnlyWhenItChanges()
+    {
+        var hub = CreateHub();
+        using var subscription = hub.Subscribe();
+        Assert.Null(Next(subscription, "battery")!.Percentage);
+
+        hub.SetBattery(80);
+        hub.SetBattery(80);
+        hub.SetBattery(79);
+        hub.SetBattery(null);
+
+        Assert.Equal(80, Next(subscription, "battery")!.Percentage);
+        Assert.Equal(79, Next(subscription, "battery")!.Percentage);
+        var unknown = Next(subscription, "battery");
+        Assert.NotNull(unknown);
+        Assert.Null(unknown.Percentage);
+        Assert.Null(Next(subscription, "battery"));
+    }
+
+    [Fact]
+    public void ANewScreenGetsTheBatteryLevel()
+    {
+        var hub = CreateHub();
+        hub.SetBattery(42);
+
+        using var subscription = hub.Subscribe();
+
+        Assert.Equal(42, Next(subscription, "battery")!.Percentage);
+    }
+
+    [Fact]
+    public void ForgetsABatteryLevelNotHeardForMinutes()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.Parse("2026-12-09T08:00:00Z"));
+        var hub = CreateHub(clock);
+        hub.SetBattery(42);
+        clock.Advance(PhoneNotificationHub.BatteryLifetime + TimeSpan.FromSeconds(1));
+
+        using var subscription = hub.Subscribe();
+
+        var battery = Next(subscription, "battery");
+        Assert.NotNull(battery);
+        Assert.Null(battery.Percentage);
     }
 }
