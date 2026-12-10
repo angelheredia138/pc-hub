@@ -46,6 +46,98 @@ public class PcStateStoreTests
     }
 
     [Fact]
+    public async Task ThePcIsToldToListenOnlyWhileAScreenWatches()
+    {
+        var store = CreateConnectedStore();
+        var sender = new WatchSender();
+        using var watcher = new PcLevelsWatcher(store, sender, NullLogger<PcLevelsWatcher>.Instance);
+        await watcher.StartAsync(CancellationToken.None);
+        await Task.Delay(100);
+        Assert.Empty(sender.Sent);
+        Assert.False(store.IsLevelsWatched);
+
+        using (store.SubscribeLevels())
+        {
+            Assert.True(store.IsLevelsWatched);
+            await WaitUntilAsync(() => sender.Sent.Count > 0);
+            Assert.Equal(AgentCommandNames.LevelsWatch, Assert.Single(sender.Sent).Cmd);
+        }
+
+        Assert.False(store.IsLevelsWatched);
+        await watcher.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task AnotherScreenWatchingDoesntTellThePcAgainEarly()
+    {
+        var store = CreateConnectedStore();
+        var sender = new WatchSender();
+        using var watcher = new PcLevelsWatcher(store, sender, NullLogger<PcLevelsWatcher>.Instance);
+        await watcher.StartAsync(CancellationToken.None);
+        using var first = store.SubscribeLevels();
+        await WaitUntilAsync(() => sender.Sent.Count > 0);
+        using var second = store.SubscribeLevels();
+        await Task.Delay(200);
+        Assert.Single(sender.Sent);
+        await watcher.StopAsync(CancellationToken.None);
+    }
+
+    private sealed class WatchSender : IAgentCommandSender
+    {
+        public List<AgentCommand> Sent { get; } = new();
+
+        public Task<ResponseMessage> SendAsync(AgentCommand command, CancellationToken cancellationToken)
+        {
+            lock (Sent)
+            {
+                Sent.Add(command);
+            }
+
+            return Task.FromResult(new ResponseMessage("id", true, null));
+        }
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 100 && !condition(); i++)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.True(condition());
+    }
+
+    [Fact]
+    public void MusicLevelsGoStraightToWhoeverIsWatching()
+    {
+        var store = CreateConnectedStore();
+        using var subscription = store.SubscribeLevels();
+        Assert.False(subscription.Updates.TryRead(out _)); // nothing until the next levels
+
+        store.PublishLevels(new[] { 120, -5, 50 });
+        Assert.True(subscription.Updates.TryRead(out var levels));
+        Assert.Equal(new[] { 100, 0, 50 }, levels!.Levels);
+
+        // No bands, or far too many, are ignored, and nothing is kept in the PC's state.
+        store.PublishLevels(Array.Empty<int>());
+        store.PublishLevels(new int[33]);
+        store.PublishLevels(null);
+        Assert.False(subscription.Updates.TryRead(out _));
+    }
+
+    [Fact]
+    public void ASlowScreenSeesOnlyTheLatestLevels()
+    {
+        var store = CreateConnectedStore();
+        using var subscription = store.SubscribeLevels();
+        store.PublishLevels(new[] { 10, 10, 10 });
+        store.PublishLevels(new[] { 20, 30, 40 });
+        Assert.True(subscription.Updates.TryRead(out var levels));
+        Assert.Equal(new[] { 20, 30, 40 }, levels!.Levels);
+        Assert.False(subscription.Updates.TryRead(out _));
+    }
+
+    [Fact]
     public void AnOldAgentHasNoPcState()
     {
         var store = CreateConnectedStore();

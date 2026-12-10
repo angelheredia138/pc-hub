@@ -246,3 +246,181 @@ textarea {
     transition: opacity 220ms ease-out;
   }
 }
+
+/* ── Bobo, the hub's face (components/bobo/Bobo.tsx) ──
+   Transforms and transitions only: no filters, blur or shadows (the Pi's GPU). */
+.bobo-stage {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Bobo himself, above the equalizer behind him. */
+.bobo {
+  position: relative;
+  z-index: 1;
+}
+
+/* The equalizer sits still behind him, in its own box (Bobo.tsx sets where). */
+.bobo-eq {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bobo-gaze {
+  transition: transform 600ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.bobo-face {
+  transform-box: view-box;
+  transform-origin: 100px 70px;
+  transition: transform 450ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.bobo-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 90ms ease-out;
+}
+
+/* The eye's outline morphs from one mood's shape to the next. */
+.bobo-lid {
+  transition: d 420ms cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+.bobo-notice .bobo-face {
+  transform: scale(1.06);
+}
+
+.bobo-alert .bobo-face {
+  transform: scale(1.14);
+}
+
+.bobo-alert {
+  animation: bobo-shake 450ms ease-in-out infinite;
+}
+
+.bobo-happy {
+  animation: bobo-hop 450ms ease-out 2;
+}
+
+/* Bopping: to music, and still while happy or noticing something as it plays. Bobo.tsx
+   moves him frame by frame to the song's sound, so no animation runs (not even the
+   hop: it's after .bobo-happy, so this wins). Its own layer, so moving him redraws nothing. */
+.bobo-grooving {
+  transform-origin: 50% 100%;
+  animation: none;
+  will-change: transform;
+}
+
+.bobo-sleepy {
+  animation: bobo-breathe 4.5s ease-in-out infinite;
+}
+
+/* The headphones slip on while music plays, and off again; they stay on through a tap. */
+.bobo-phones {
+  transform-box: view-box;
+  opacity: 0;
+  transform: translateY(-30px);
+  transition:
+    opacity 250ms ease,
+    transform 450ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.bobo-music .bobo-phones,
+.bobo-listening .bobo-phones {
+  opacity: 1;
+  transform: none;
+}
+
+/* The equalizer's bars: in the theme's colour, faded so he stays in front. Each is its
+   own layer, stretched by the graphics chip, so moving them redraws nothing. */
+.bobo-bars {
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.bobo-bar {
+  position: absolute;
+  border-radius: 3px;
+  background: var(--color-accent-light);
+  opacity: 0.4;
+  transform-origin: 50% 100%;
+  transform: scaleY(0.08);
+  will-change: transform;
+}
+
+.bobo-z {
+  transform-box: fill-box;
+  opacity: 0;
+  animation: bobo-z 3s ease-out infinite;
+}
+
+@keyframes bobo-shake {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: translateX(-4%) rotate(-3deg);
+  }
+  75% {
+    transform: translateX(4%) rotate(3deg);
+  }
+}
+
+@keyframes bobo-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-9%);
+  }
+}
+
+/* The music groove: dip down to one side, back up, dip down to the other, back up; two
+   beats of the song. Bobo.tsx changes the sizes and the side at every loop (a bounce, a
+   sway or a nod), always at the top, where every move looks the same. */
+@keyframes bobo-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3%);
+  }
+}
+
+@keyframes bobo-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bobo-alert,
+  .bobo-happy,
+  .bobo-grooving,
+  .bobo-sleepy,
+  .bobo-z {
+    animation: none;
+  }
+
+  .bobo-gaze {
+    transition: none;
+  }
+}
+
+/* ── The blurred cover behind home (components/home/CoverBackdrop.tsx) ── */
+.cover-backdrop-in {
+  animation: ambient-in 700ms ease;
+}

@@ -68,6 +68,9 @@ public static class AgentProtocol
     /// <summary>Message type for <see cref="ClipsStateEvent"/>.</summary>
     public const string ClipsStateType = "clips.state";
 
+    /// <summary>Message type for <see cref="AudioLevelsEvent"/>.</summary>
+    public const string AudioLevelsType = "audio.levels";
+
     /// <summary>How many recent clips the state keeps, newest first.</summary>
     public const int MaxClips = 20;
 
@@ -258,6 +261,14 @@ public static class AgentCommandNames
 
     /// <summary>Shows both monitors, or the main one only: <see cref="AgentCommand.Mode"/>.</summary>
     public const string DisplaySetMode = "display.setMode";
+
+    /// <summary>
+    /// The hub's screen is showing Bobo grooving: while Spotify plays on the PC, send how
+    /// loud it is (<see cref="AudioLevelsEvent"/>), for his bop and the equalizer behind
+    /// him. The Pi repeats it every 30 s while the screen watches; the agent stops two
+    /// minutes after the last one.
+    /// </summary>
+    public const string LevelsWatch = "levels.watch";
 
     /// <summary>Plays a phone sound on the PC: <see cref="AgentCommand.Mode"/> is one of <see cref="SoundNames"/>.</summary>
     public const string SoundPlay = "sound.play";
@@ -577,6 +588,15 @@ public sealed record DisplayStateEvent(long Seq, DisplayStateDto? Display) : Age
 /// <param name="Seq">Sequence number.</param>
 /// <param name="Clips">The whole clips section.</param>
 public sealed record ClipsStateEvent(long Seq, ClipsStateDto? Clips) : AgentEvent(AgentProtocol.ClipsStateType, Seq);
+
+/// <summary>
+/// How loud the song Spotify is playing on the PC is right now, for Bobo's bop and the
+/// equalizer behind him: each band 0–100, lowest first, about 30 times a second while it
+/// plays.
+/// Passed straight to the screen; not part of the PC's state, so it has no sequence
+/// (Seq is 0) and is never stored.
+/// </summary>
+public sealed record AudioLevelsEvent(long Seq, int[] Levels) : AgentEvent(AgentProtocol.AudioLevelsType, Seq);
 
 /// <summary>What's playing on the PC changed.</summary>
 /// <param name="Seq">Sequence number.</param>

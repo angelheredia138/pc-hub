@@ -117,10 +117,14 @@ public static class DependencyInjection
         services.AddSingleton<IWakeOnLan, WakeOnLan>();
         services.AddSingleton<IHubPower, HubPower>();
         services.AddSingleton<IPcStateStream>(provider => provider.GetRequiredService<AgentStateStore>());
+        services.AddSingleton<IPcLevelsStream>(provider => provider.GetRequiredService<AgentStateStore>());
         services.AddSingleton<IPcService, PcService>();
 
         // The phone's ding and ringtone, played on the PC through the agent.
         services.AddHostedService<PhoneSoundForwarder>();
+
+        // Tells the PC to send its music levels while a screen watches them.
+        services.AddHostedService<PcLevelsWatcher>();
 
         return services;
     }

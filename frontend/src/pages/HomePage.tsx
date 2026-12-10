@@ -7,11 +7,15 @@ import { useVolumeControl } from "../hooks/useVolumeControl";
 import { useMasterVolume } from "../hooks/useMasterVolume";
 import { usePc } from "../hooks/usePc";
 import { currentOutput, displayTile, nextOutput, outputName, powerTile } from "../context/pcReducer";
-import { Clock, WeatherNow } from "../components/home/ClockWeather";
+import { Clock, SmallClock, WeatherNow } from "../components/home/ClockWeather";
 import { HubTile } from "../components/home/HubTile";
 import { DiscordTile, useDiscordTileShown } from "../components/home/DiscordTile";
 import { DualMonitorIcon } from "../components/home/TileIcons";
 import { AmbientScreen, type AmbientTrack } from "../components/home/AmbientScreen";
+import { CoverBackdrop } from "../components/home/CoverBackdrop";
+import { Bobo } from "../components/bobo/Bobo";
+import { usePcLevels } from "../hooks/usePcLevels";
+import { useBoboMood } from "../hooks/useBoboMood";
 import { useIdle } from "../hooks/useIdle";
 import { NowPlayingTile } from "../components/home/NowPlayingTile";
 import { PcVolumeSlider } from "../components/home/PcVolumeSlider";
@@ -179,6 +183,16 @@ export function HomePage() {
     setClipsOpen(false);
     wake();
   };
+  // Bobo above the clock (and in ambient), reacting to what happens on the hub.
+  const showBobo = settings.bobo !== false;
+  const bobo = useBoboMood(isIdle);
+  const boboMood = bobo.mood;
+  // While music plays: the PC's music levels, for his bop and the equalizer behind him.
+  usePcLevels(showBobo && isPlaying);
+
+  // The blurred cover behind home while a song plays, if Settings › Theme asks for it.
+  const backdropUrl = settings.coverBackground && isPlaying ? coverArt : null;
+
   const ambientTrack: AmbientTrack | null =
     currentTrack && isPlaying
       ? { title: currentTrack.title, artist: currentTrack.artist, imageUrl: currentTrack.albumImageUrl }
@@ -191,12 +205,16 @@ export function HomePage() {
 
   return (
     <div className="relative flex h-screen w-full flex-col overflow-hidden hub-bg">
+      <CoverBackdrop imageUrl={backdropUrl} />
       <div className="relative z-20 flex h-full flex-col p-6">
         {/* Inside this layer, under the Discord corner and its overlays, so calls and
             toasts still show over ambient mode. */}
         {isIdle && (
           <AmbientScreen
             track={ambientTrack}
+            boboMood={showBobo ? boboMood : null}
+            coverBackground={settings.coverBackground === true}
+            boboListening={isPlaying}
             onWake={wakeHome}
             onOpenMissed={() => {
               wakeHome();
@@ -216,12 +234,19 @@ export function HomePage() {
           {pc.error && <ErrorMessage message={pc.error} onDismiss={pc.clearError} />}
         </DiscordLayer>
 
+        {/* With Bobo in the middle, the time and date sit small at the top centre. */}
+        {showBobo && (
+          <div className="absolute left-1/2 top-5 -translate-x-1/2">
+            <SmallClock onLongPress={() => navigate("/settings")} />
+          </div>
+        )}
+
         <div className="absolute right-6 top-5 flex items-start gap-4">
           <div className="pt-1.5">
             <MissedTextsBadge onOpen={() => setMissedOpen(true)} />
           </div>
           <div className="flex flex-col items-end gap-1">
-            <WeatherNow />
+            <WeatherNow compact={showBobo} />
             <div className="flex items-center gap-2 pr-2">
               <PhoneBattery />
               <DiscordHealthDot />
@@ -231,16 +256,23 @@ export function HomePage() {
 
         {/* The PC's volume, between the weather corner and the tiles. */}
         {masterVolume.isAvailable && (
-          <PcVolumeSlider master={masterVolume} className="absolute bottom-[92px] right-6 top-[148px]" />
+          <PcVolumeSlider
+            master={masterVolume}
+            className={`absolute bottom-[92px] right-6 ${showBobo ? "top-[100px]" : "top-[148px]"}`}
+          />
         )}
 
-        {/* The clock, centred in whatever space the bottom row leaves. */}
-        <div className="flex flex-1 items-center justify-center">
-          <Clock onLongPress={() => navigate("/settings")} />
+        {/* Bobo (or, with him off, the big clock), centred in whatever space the bottom row leaves. */}
+        <div className={`flex flex-1 items-center justify-center ${showBobo ? "pt-24" : "pt-8"}`}>
+          {showBobo ? (
+            !isIdle && <Bobo mood={boboMood} size={250} onTap={bobo.poke} listening={isPlaying} />
+          ) : (
+            <Clock onLongPress={() => navigate("/settings")} />
+          )}
         </div>
 
         {currentTrack && (
-          <div className={`mb-3 ${masterVolume.isAvailable ? "mr-16" : ""}`}>
+          <div className={`mb-2 ${masterVolume.isAvailable ? "mr-16" : ""}`}>
             <NowPlayingTile
               title={currentTrack.title}
               artist={currentTrack.artist}

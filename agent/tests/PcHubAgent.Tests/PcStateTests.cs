@@ -280,8 +280,24 @@ public class PcCommandHandlerTests
     private readonly FakePower Power = new();
     private readonly FakeDisplay Display = new();
     private readonly FakeSound Sound = new();
+    private readonly FakeLevelsWatch Levels = new();
 
-    private PcCommandHandler Handler => new(Audio, Media, Power, Display, Sound, NullLogger<PcCommandHandler>.Instance);
+    private PcCommandHandler Handler => new(Audio, Media, Power, Display, Sound, Levels, NullLogger<PcCommandHandler>.Instance);
+
+    [Fact]
+    public async Task TheScreenWatchingStartsTheLevels()
+    {
+        var response = await Handler.HandleAsync(new AgentCommand("1", AgentCommandNames.LevelsWatch));
+        Assert.True(response.Ok);
+        Assert.Equal(1, Levels.Watched);
+    }
+
+    private sealed class FakeLevelsWatch : ILevelsWatch
+    {
+        public int Watched { get; private set; }
+
+        public void Watch() => Watched++;
+    }
 
     [Fact]
     public void OnlyAudioAndMediaCommandsAreHandledHere()
@@ -292,6 +308,7 @@ public class PcCommandHandlerTests
         Assert.True(PcCommandHandler.Handles(AgentCommandNames.DisplaySetMode));
         Assert.True(PcCommandHandler.Handles(AgentCommandNames.SoundPlay));
         Assert.True(PcCommandHandler.Handles(AgentCommandNames.SoundStop));
+        Assert.True(PcCommandHandler.Handles(AgentCommandNames.LevelsWatch));
         Assert.False(PcCommandHandler.Handles(AgentCommandNames.SetSelfMute));
         Assert.False(PcCommandHandler.Handles("audio"));
     }

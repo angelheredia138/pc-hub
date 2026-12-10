@@ -4,6 +4,8 @@ import type { DiscordIncomingCall } from "../../models/discord";
 import { incomingCallLabel } from "../../utils/discordCall";
 import { AnimatedBackground } from "../playback/AnimatedBackground";
 import { DiscordAvatar } from "./DiscordAvatar";
+import { useSettings } from "../../context/SettingsContext";
+import { Bobo } from "../bobo/Bobo";
 
 /** Props for the IncomingCallOverlay component. */
 export interface IncomingCallOverlayProps {
@@ -29,6 +31,7 @@ export interface IncomingCallOverlayProps {
  */
 export function IncomingCallOverlay({ call, isLive, onAnswer, onIgnore }: IncomingCallOverlayProps) {
   const [pending, setPending] = useState<"answer" | "ignore" | null>(null);
+  const { settings } = useSettings();
   const disabled = !isLive || pending !== null;
 
   const handle = async (action: "answer" | "ignore") => {
@@ -49,6 +52,8 @@ export function IncomingCallOverlay({ call, isLive, onAnswer, onIgnore }: Incomi
     >
       <AnimatedBackground imageUrl={call.caller.avatarUrl} swipeDirection="none" />
       <div className="pointer-events-none absolute inset-0 z-10 bg-black/60" />
+
+      {settings.bobo !== false && <Bobo mood="alert" size={80} className="absolute bottom-5 left-6 z-20" />}
 
       <div className="relative z-20 flex flex-col items-center px-6 text-center">
         <div className="relative mb-8">

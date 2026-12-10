@@ -3,9 +3,31 @@ import { useSettings } from "../../context/SettingsContext";
 import { AMBIENT_CHOICES, THEMES } from "../../utils/themes";
 import { Toggle } from "./Toggle";
 
-/** Theme presets as swatches, the album tint switch, and the ambient mode delay. */
+/** What the home background does while a song plays. */
+type MusicBackground = "theme" | "tint" | "cover";
+
+const MUSIC_BACKGROUNDS: { id: MusicBackground; label: string }[] = [
+  { id: "theme", label: "Theme" },
+  { id: "tint", label: "Tint" },
+  { id: "cover", label: "Cover" },
+];
+
+const HEADPHONES: { id: "charcoal" | "white" | "deep"; label: string }[] = [
+  { id: "charcoal", label: "Charcoal" },
+  { id: "white", label: "White" },
+  { id: "deep", label: "Deep" },
+];
+
+const MUSIC_BACKGROUND_HINTS: Record<MusicBackground, string> = {
+  theme: "While a song plays, home and ambient keep the theme.",
+  tint: "While a song plays, the glow takes the cover's colour.",
+  cover: "While a song plays, home and ambient show its cover, blurred.",
+};
+
+/** Theme presets as swatches, the music background, Bobo, and the ambient mode delay. */
 export function ThemeSection() {
   const { settings, update } = useSettings();
+  const musicBackground: MusicBackground = settings.coverBackground ? "cover" : settings.albumTint ? "tint" : "theme";
 
   return (
     <div className="flex flex-col gap-5">
@@ -35,16 +57,72 @@ export function ThemeSection() {
       </div>
 
       <div className="flex items-center justify-between gap-4 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+        <div className="min-w-0">
+          <p className="font-semibold text-white">Background with music</p>
+          <p className="text-sm text-gray-400">{MUSIC_BACKGROUND_HINTS[musicBackground]}</p>
+        </div>
+        <div
+          className="flex shrink-0 gap-1 rounded-full bg-black/30 p-1"
+          role="radiogroup"
+          aria-label="Background while music plays"
+        >
+          {MUSIC_BACKGROUNDS.map(({ id, label }) => {
+            const selected = musicBackground === id;
+            return (
+              <button
+                key={id}
+                role="radio"
+                aria-checked={selected}
+                onClick={() => void update({ ...settings, albumTint: id === "tint", coverBackground: id === "cover" })}
+                className={`h-10 min-w-11 rounded-full px-3 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-accent ${
+                  selected ? "bg-accent text-black" : "text-gray-300"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-4 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
         <div>
-          <p className="font-semibold text-white">Tint from album art</p>
-          <p className="text-sm text-gray-400">While something plays, the glow takes the cover's colour.</p>
+          <p className="font-semibold text-white">Show Bobo</p>
+          <p className="text-sm text-gray-400">The little face above the clock and in ambient mode.</p>
         </div>
         <Toggle
-          checked={settings.albumTint}
-          onChange={(albumTint) => void update({ ...settings, albumTint })}
-          label="Tint from album art"
+          checked={settings.bobo !== false}
+          onChange={(bobo) => void update({ ...settings, bobo })}
+          label="Show Bobo"
         />
       </div>
+
+      {settings.bobo !== false && (
+        <div className="flex items-center justify-between gap-4 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+          <div className="min-w-0">
+            <p className="font-semibold text-white">Bobo's headphones</p>
+            <p className="text-sm text-gray-400">What he wears while music plays. Deep is a dark shade of the theme.</p>
+          </div>
+          <div className="flex shrink-0 gap-1 rounded-full bg-black/30 p-1" role="radiogroup" aria-label="Bobo's headphones">
+            {HEADPHONES.map(({ id, label }) => {
+              const selected = (settings.boboHeadphones ?? "charcoal") === id;
+              return (
+                <button
+                  key={id}
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => void update({ ...settings, boboHeadphones: id })}
+                  className={`h-10 min-w-11 rounded-full px-3 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-accent ${
+                    selected ? "bg-accent text-black" : "text-gray-300"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-4 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
         <div className="min-w-0">

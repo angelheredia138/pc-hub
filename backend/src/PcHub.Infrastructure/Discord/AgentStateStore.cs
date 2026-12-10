@@ -44,7 +44,7 @@ public enum ApplyResult
 /// that cannot be trusted at all — a ringing call, who is speaking — are cleared.
 /// </para>
 /// </summary>
-public class AgentStateStore : IDiscordStateStream, IPcStateStream
+public class AgentStateStore : IDiscordStateStream, IPcStateStream, IPcLevelsStream
 {
     /// <summary>Where the kiosk loads the PC's media artwork from.</summary>
     public const string ArtworkPath = "/api/pc/media/artwork";
@@ -55,6 +55,7 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
     private readonly object Gate = new();
     private readonly List<Subscription<DiscordStateResponse>> DiscordSubscribers = new();
     private readonly List<Subscription<PcStateResponse>> PcSubscribers = new();
+    private readonly List<Subscription<PcLevels>> LevelSubscribers = new();
     private readonly TimeProvider Clock;
 
     private string? InstanceId;
@@ -310,6 +311,68 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
             PcSubscribers.Add(subscription);
             subscription.Channel.Writer.TryWrite(BuildPcLocked());
             return subscription;
+        }
+    }
+
+    /// <summary>The most bands of music levels passed on.</summary>
+    private const int MaxLevelBands = 32;
+
+    /// <summary>
+    /// Raised when a screen starts watching the music levels and none was, so the PC can
+    /// be told to start listening at once. Raised outside the store's lock.
+    /// </summary>
+    public event Action? LevelsWatchStarted;
+
+    /// <summary>Whether any screen is watching the music levels.</summary>
+    public bool IsLevelsWatched
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return LevelSubscribers.Count > 0;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public IPcLevelsSubscription SubscribeLevels()
+    {
+        Subscription<PcLevels> subscription;
+        bool first;
+        lock (Gate)
+        {
+            first = LevelSubscribers.Count == 0;
+            subscription = new Subscription<PcLevels>(this, LevelSubscribers);
+            LevelSubscribers.Add(subscription);
+        }
+
+        if (first)
+        {
+            LevelsWatchStarted?.Invoke();
+        }
+
+        return subscription;
+    }
+
+    /// <summary>
+    /// Passes the PC's music levels to whoever is watching; they are never stored.
+    /// </summary>
+    /// <param name="levels">Each band as the agent sent them, lowest first.</param>
+    public void PublishLevels(IReadOnlyList<int>? levels)
+    {
+        if (levels is not { Count: > 0 and <= MaxLevelBands })
+        {
+            return;
+        }
+
+        var clean = new PcLevels { Levels = levels.Select(level => Math.Clamp(level, 0, 100)).ToArray() };
+        lock (Gate)
+        {
+            foreach (var subscriber in LevelSubscribers)
+            {
+                subscriber.Channel.Writer.TryWrite(clean);
+            }
         }
     }
 
@@ -621,7 +684,7 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
     /// <summary>
     /// One subscriber. Capacity 1, dropping the oldest: only the latest state matters.
     /// </summary>
-    private sealed class Subscription<T> : IDiscordStateSubscription, IPcStateSubscription
+    private sealed class Subscription<T> : IDiscordStateSubscription, IPcStateSubscription, IPcLevelsSubscription
     {
         private readonly AgentStateStore Owner;
         private readonly List<Subscription<T>> List;
@@ -640,6 +703,8 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
         ChannelReader<DiscordStateResponse> IDiscordStateSubscription.Updates => (ChannelReader<DiscordStateResponse>)(object)Channel.Reader;
 
         ChannelReader<PcStateResponse> IPcStateSubscription.Updates => (ChannelReader<PcStateResponse>)(object)Channel.Reader;
+
+        ChannelReader<PcLevels> IPcLevelsSubscription.Updates => (ChannelReader<PcLevels>)(object)Channel.Reader;
 
         public void Dispose()
         {

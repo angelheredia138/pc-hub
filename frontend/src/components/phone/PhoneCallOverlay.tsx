@@ -4,6 +4,8 @@ import { usePhone } from "../../hooks/usePhone";
 import { ApiError } from "../../services/apiError";
 import type { PhoneCall } from "../../models/phone";
 import { MESSAGES_GREEN, MISSED_CALL_RED, SenderAvatar } from "./SenderAvatar";
+import { useSettings } from "../../context/SettingsContext";
+import { Bobo } from "../bobo/Bobo";
 
 /**
  * The longest the ring screen stays up. iOS stops ringing well before this, and its end
@@ -31,6 +33,7 @@ export function PhoneCallOverlay() {
 
 function RingScreen({ call }: { call: PhoneCall }) {
   const { respondToCall, hideCall } = usePhone();
+  const { settings } = useSettings();
   const [pending, setPending] = useState<"answer" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,6 +71,8 @@ function RingScreen({ call }: { call: PhoneCall }) {
       >
         <X className="h-7 w-7" />
       </button>
+
+      {settings.bobo !== false && <Bobo mood="alert" size={80} className="absolute bottom-5 left-6" />}
 
       <div className="flex flex-col items-center px-6 text-center">
         <div className="relative mb-5">

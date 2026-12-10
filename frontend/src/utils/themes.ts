@@ -41,7 +41,10 @@ export function applyTheme(theme: Theme, glow: string = theme.glow): void {
 export const DEFAULT_SETTINGS: HubSettings = {
   theme: "classic",
   albumTint: false,
-  tiles: (["music", "discord", "audio", "display", "power", "clips"] as TileId[]).map((id) => ({ id, visible: true })),
+  coverBackground: false,
+  bobo: true,
+  boboHeadphones: "charcoal",
+  tiles: (["music", "discord", "audio", "display", "clips", "power"] as TileId[]).map((id) => ({ id, visible: true })),
   ambientMinutes: 2,
   pcSounds: true,
 };

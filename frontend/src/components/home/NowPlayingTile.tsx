@@ -48,9 +48,9 @@ export function NowPlayingTile({
   const details = (
     <>
       {imageUrl ? (
-        <img src={imageUrl} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover shadow-lg" />
+        <img src={imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover shadow-lg" />
       ) : (
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-gray-800/60">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-gray-800/60">
           <Music className="h-7 w-7 text-gray-500" aria-hidden />
         </div>
       )}
@@ -62,7 +62,7 @@ export function NowPlayingTile({
   );
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-white/[0.07] p-3 ring-1 ring-white/10">
+    <div className="flex items-center gap-3 rounded-2xl bg-white/[0.07] p-2 ring-1 ring-white/10">
       {onOpen ? (
         <button
           onClick={onOpen}
@@ -78,7 +78,7 @@ export function NowPlayingTile({
       {onPlayPause && (
         <button
           onClick={onPlayPause}
-          className="shrink-0 rounded-full bg-white p-4 text-black transition-transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-black"
+          className="shrink-0 rounded-full bg-white p-3 text-black transition-transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-black"
           aria-label={isPlaying ? "Pause" : "Play"}
         >
           {isPlaying ? <Pause className="h-6 w-6" fill="currentColor" /> : <Play className="h-6 w-6" fill="currentColor" />}
@@ -88,7 +88,7 @@ export function NowPlayingTile({
       {onSkipNext && (
         <button
           onClick={onSkipNext}
-          className="shrink-0 rounded-full p-4 text-gray-300 transition-transform active:scale-95 hover:text-white focus:outline-none focus:ring-2 focus:ring-accent"
+          className="shrink-0 rounded-full p-3 text-gray-300 transition-transform active:scale-95 hover:text-white focus:outline-none focus:ring-2 focus:ring-accent"
           aria-label="Next track"
         >
           <SkipForward className="h-6 w-6" fill="currentColor" />
@@ -111,3 +111,4 @@ export function NowPlayingTile({
     </div>
   );
 }
+

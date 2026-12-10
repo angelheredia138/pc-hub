@@ -13,6 +13,30 @@ public sealed record HubSettings
     /// <summary>Whether the home background takes its colour from what's playing.</summary>
     public bool AlbumTint { get; init; }
 
+    /// <summary>
+    /// Whether the home background, while a song plays, is a blurred copy of its cover
+    /// instead of the theme. Takes the place of <see cref="AlbumTint"/> when both are on.
+    /// </summary>
+    public bool CoverBackground { get; init; }
+
+    /// <summary>
+    /// Whether Bobo, the hub's little face, shows on the home and ambient screens. On
+    /// unless turned off (a settings file from before Bobo has no value: on).
+    /// </summary>
+    public bool Bobo { get; init; } = true;
+
+    /// <summary>
+    /// The colour of Bobo's headphones while music plays: one of
+    /// <see cref="BoboHeadphoneChoices"/>.
+    /// </summary>
+    public string BoboHeadphones { get; init; } = DefaultBoboHeadphones;
+
+    /// <summary>The headphone colour when nothing has been chosen.</summary>
+    public const string DefaultBoboHeadphones = "charcoal";
+
+    /// <summary>The headphone colours the settings screen offers.</summary>
+    public static readonly IReadOnlyList<string> BoboHeadphoneChoices = ["charcoal", "white", "deep"];
+
     /// <summary>The home tiles in display order, each shown or hidden.</summary>
     public IReadOnlyList<TileSetting> Tiles { get; init; } = DefaultTiles;
 
@@ -38,7 +62,7 @@ public sealed record HubSettings
     public const string DefaultTheme = "classic";
 
     /// <summary>The home tiles the hub knows, in their original order.</summary>
-    public static readonly IReadOnlyList<string> KnownTiles = ["music", "discord", "audio", "display", "power", "clips"];
+    public static readonly IReadOnlyList<string> KnownTiles = ["music", "discord", "audio", "display", "clips", "power"];
 
     /// <summary>Every known tile, shown, in the original order.</summary>
     public static IReadOnlyList<TileSetting> DefaultTiles { get; } =

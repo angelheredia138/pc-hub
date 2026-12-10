@@ -204,6 +204,23 @@ public class DisplayOptions
 }
 
 /// <summary>
+/// Listening to the music playing, so Bobo bops to it.
+/// </summary>
+public class LevelsOptions
+{
+    /// <summary>
+    /// The configuration section name.
+    /// </summary>
+    public const string SectionName = "Levels";
+
+    /// <summary>
+    /// Whether the agent listens to Spotify's sound and sends how loud it is. Off, Bobo
+    /// stands still with his headphones on and the equalizer stays hidden.
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+}
+
+/// <summary>
 /// The phone's sounds on the PC. Paths to .wav files; empty turns that sound off.
 /// </summary>
 public class SoundOptions

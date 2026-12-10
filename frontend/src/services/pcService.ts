@@ -131,6 +131,22 @@ export function retryClipName(clipId: string): Promise<void> {
   return command(`/api/pc/clips/${encodeURIComponent(clipId)}/retry-name`, "POST", "Failed to name the clip");
 }
 
+/**
+ * Opens the stream of how loud the PC's music is (each band 0–100, lowest first, about
+ * 30 a second while Spotify plays there) and keeps it open.
+ *
+ * @returns a function that closes the stream and stops reconnecting.
+ */
+export function connectLevels(onLevels: (levels: number[]) => void): () => void {
+  return openReconnectingSocket<{ type: "state"; state: { levels: number[] } }>(socketUrl("/api/pc/levels"), {
+    onMessage: (message) => {
+      if (message.type === "state" && Array.isArray(message.state.levels)) {
+        onLevels(message.state.levels);
+      }
+    },
+  });
+}
+
 /** Callbacks for {@link connectEvents}. */
 export interface PcEventHandlers {
   onState: (state: PcState) => void;

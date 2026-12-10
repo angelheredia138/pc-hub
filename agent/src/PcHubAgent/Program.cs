@@ -62,6 +62,11 @@ if (args.Contains("--authorize", StringComparer.OrdinalIgnoreCase))
     return await AuthorizeCommand.RunAsync(authorizeHost.Services, CancellationToken.None);
 }
 
+if (args.Contains("--hear-levels", StringComparer.OrdinalIgnoreCase))
+{
+    return await HearLevelsCommand.RunAsync(args);
+}
+
 if (args.Contains("--list-outputs", StringComparer.OrdinalIgnoreCase))
 {
     builder.Services.AddOptions<AudioOptions>()
@@ -101,6 +106,8 @@ builder.Services.AddOptions<DisplayOptions>()
     .Bind(builder.Configuration.GetSection(DisplayOptions.SectionName));
 builder.Services.AddOptions<SoundOptions>()
     .Bind(builder.Configuration.GetSection(SoundOptions.SectionName));
+builder.Services.AddOptions<LevelsOptions>()
+    .Bind(builder.Configuration.GetSection(LevelsOptions.SectionName));
 
 builder.Services.AddSingleton<AgentEventBus>();
 builder.Services.AddSingleton<IAgentEventSink>(provider => provider.GetRequiredService<AgentEventBus>());
@@ -121,6 +128,9 @@ builder.Services.AddHostedService(provider => provider.GetRequiredService<CoreAu
 builder.Services.AddSingleton<MediaSessionService>();
 builder.Services.AddSingleton<IMediaControl>(provider => provider.GetRequiredService<MediaSessionService>());
 builder.Services.AddHostedService(provider => provider.GetRequiredService<MediaSessionService>());
+builder.Services.AddSingleton<LevelsService>();
+builder.Services.AddSingleton<ILevelsWatch>(provider => provider.GetRequiredService<LevelsService>());
+builder.Services.AddHostedService(provider => provider.GetRequiredService<LevelsService>());
 builder.Services.AddSingleton<IPowerControl, WindowsPower>();
 builder.Services.AddSingleton<DisplayService>();
 builder.Services.AddSingleton<IDisplayControl>(provider => provider.GetRequiredService<DisplayService>());

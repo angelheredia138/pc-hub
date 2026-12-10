@@ -60,6 +60,49 @@ public sealed class HubSettingsTests : IDisposable
     }
 
     [Fact]
+    public void AFileFromBeforeBoboShowsBoboAndNoCover()
+    {
+        Directory.CreateDirectory(Folder);
+        File.WriteAllText(
+            Path.Combine(Folder, FileHubSettingsStore.FileName),
+            """{ "theme": "ocean", "albumTint": true, "ambientMinutes": 5, "pcSounds": true }""");
+
+        var settings = CreateStore().Get();
+
+        Assert.True(settings.Bobo);
+        Assert.False(settings.CoverBackground);
+        Assert.True(settings.AlbumTint);
+    }
+
+    [Fact]
+    public void BoboOffAndTheCoverBackgroundSurviveARestart()
+    {
+        CreateStore().Save(new HubSettings { Bobo = false, CoverBackground = true });
+
+        var reloaded = CreateStore().Get();
+
+        Assert.False(reloaded.Bobo);
+        Assert.True(reloaded.CoverBackground);
+    }
+
+    [Fact]
+    public void AnUnknownHeadphoneColourBecomesTheDefault()
+    {
+        Assert.Equal("white", FileHubSettingsStore.Normalize(new HubSettings { BoboHeadphones = "white" }).BoboHeadphones);
+        Assert.Equal("charcoal", FileHubSettingsStore.Normalize(new HubSettings { BoboHeadphones = "gold" }).BoboHeadphones);
+        Assert.Equal("charcoal", FileHubSettingsStore.Normalize(new HubSettings { BoboHeadphones = null! }).BoboHeadphones);
+    }
+
+    [Fact]
+    public void TheCoverBackgroundTakesThePlaceOfTheTint()
+    {
+        var saved = FileHubSettingsStore.Normalize(new HubSettings { AlbumTint = true, CoverBackground = true });
+
+        Assert.True(saved.CoverBackground);
+        Assert.False(saved.AlbumTint);
+    }
+
+    [Fact]
     public void DropsUnknownAndRepeatedTilesAndAddsMissingOnes()
     {
         var saved = FileHubSettingsStore.Normalize(new HubSettings
@@ -72,7 +115,7 @@ public sealed class HubSettingsTests : IDisposable
             ],
         });
 
-        Assert.Equal(["audio", "music", "discord", "display", "power", "clips"], saved.Tiles.Select(t => t.Id));
+        Assert.Equal(["audio", "music", "discord", "display", "clips", "power"], saved.Tiles.Select(t => t.Id));
         Assert.False(saved.Tiles[0].Visible);
     }
 

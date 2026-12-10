@@ -324,6 +324,41 @@ public class PcController : ControllerBase
         return new EmptyResult();
     }
 
+    /// <summary>
+    /// How loud the PC's music is, for the equalizer behind Bobo: a WebSocket that receives
+    /// <c>{"type":"state","state":{"levels":[…]}}</c> (each band 0–100, lowest first) about 30
+    /// times a second while Spotify plays on the PC. The screen opens it only while Bobo
+    /// grooves.
+    /// </summary>
+    /// <param name="levels">The levels feed.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Nothing once upgraded; an error status otherwise.</returns>
+    [HttpGet("levels")]
+    public async Task<IActionResult> Levels([FromServices] IPcLevelsStream levels, CancellationToken cancellationToken)
+    {
+        if (!HttpContext.WebSockets.IsWebSocketRequest)
+        {
+            return BadRequest(new ApiErrorResponse { Error = "This endpoint requires a WebSocket." });
+        }
+
+        if (!HasSession())
+        {
+            return NoSessionResult();
+        }
+
+        if (!AgentEndpoints.IsAllowedOrigin(Request, Environment))
+        {
+            Logger.LogWarning("Rejected a PC levels stream from origin {Origin}", Request.Headers.Origin.ToString());
+            return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse { Error = "Origin not allowed." });
+        }
+
+        using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync();
+        using var subscription = levels.SubscribeLevels();
+        using var relay = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, Lifetime.ApplicationStopping);
+        await AgentEndpoints.RelayAsync(socket, subscription.Updates, SerializerOptions, relay.Token, Logger);
+        return new EmptyResult();
+    }
+
     private async Task<IActionResult> ExecuteAsync<T>(
         Func<CancellationToken, Task<T>> operation,
         Func<T, IActionResult> onSuccess,

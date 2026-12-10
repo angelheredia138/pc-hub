@@ -13,6 +13,7 @@ public class PcCommandHandler
     private readonly IPowerControl Power;
     private readonly IDisplayControl Display;
     private readonly ISoundControl Sound;
+    private readonly ILevelsWatch Levels;
     private readonly ILogger<PcCommandHandler> Logger;
 
     /// <summary>
@@ -23,6 +24,7 @@ public class PcCommandHandler
     /// <param name="power">Lock, restart and shut down.</param>
     /// <param name="display">The second monitor.</param>
     /// <param name="sound">The phone's sounds.</param>
+    /// <param name="levels">Told when the hub's screen is watching the music levels.</param>
     /// <param name="logger">The logger instance.</param>
     public PcCommandHandler(
         IAudioControl audio,
@@ -30,6 +32,7 @@ public class PcCommandHandler
         IPowerControl power,
         IDisplayControl display,
         ISoundControl sound,
+        ILevelsWatch levels,
         ILogger<PcCommandHandler> logger)
     {
         Audio = audio;
@@ -37,6 +40,7 @@ public class PcCommandHandler
         Power = power;
         Display = display;
         Sound = sound;
+        Levels = levels;
         Logger = logger;
     }
 
@@ -50,7 +54,8 @@ public class PcCommandHandler
         || cmd.StartsWith("media.", StringComparison.Ordinal)
         || cmd.StartsWith("power.", StringComparison.Ordinal)
         || cmd.StartsWith("display.", StringComparison.Ordinal)
-        || cmd.StartsWith("sound.", StringComparison.Ordinal);
+        || cmd.StartsWith("sound.", StringComparison.Ordinal)
+        || cmd.StartsWith("levels.", StringComparison.Ordinal);
 
     /// <summary>
     /// Executes a command.
@@ -113,6 +118,9 @@ public class PcCommandHandler
                 case AgentCommandNames.SoundStop:
                     Sound.Stop();
                     break;
+                case AgentCommandNames.LevelsWatch:
+                    Levels.Watch();
+                    break;
             }
 
             return new ResponseMessage(command.Id, true);
@@ -169,7 +177,8 @@ public class PcCommandHandler
                 or AgentCommandNames.AudioSetSessionMute or AgentCommandNames.MediaPlayPause
                 or AgentCommandNames.MediaNext or AgentCommandNames.MediaPrevious
                 or AgentCommandNames.PowerLock or AgentCommandNames.PowerRestart or AgentCommandNames.PowerShutdown
-                or AgentCommandNames.DisplaySetMode or AgentCommandNames.SoundPlay or AgentCommandNames.SoundStop => null,
+                or AgentCommandNames.DisplaySetMode or AgentCommandNames.SoundPlay or AgentCommandNames.SoundStop
+                or AgentCommandNames.LevelsWatch => null,
             _ => BadRequest($"Unknown command '{command.Cmd}'.")
         };
     }

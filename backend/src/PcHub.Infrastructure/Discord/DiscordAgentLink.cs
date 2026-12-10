@@ -375,6 +375,13 @@ public sealed class DiscordAgentLink : IDiscordAgentLink, IAgentCommandSender
                         return;
                     }
 
+                    // Music levels go straight to the screen: not state, no sequence.
+                    if (type == AgentProtocol.AudioLevelsType)
+                    {
+                        Owner.Store.PublishLevels(root.Deserialize<AudioLevelsEvent>(AgentProtocol.JsonOptions)?.Levels);
+                        return;
+                    }
+
                     AgentMessage? message = type switch
                     {
                         AgentProtocol.SnapshotType => root.Deserialize<SnapshotMessage>(AgentProtocol.JsonOptions),

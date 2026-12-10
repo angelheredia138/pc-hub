@@ -1,5 +1,5 @@
 import { useRef, type ComponentType } from "react";
-import { ArrowLeftRight, MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import type { TileIconProps } from "./TileIcons";
 
 /** How long a press must last to count as a long press. */
@@ -89,7 +89,7 @@ export function HubTile({ icon: Icon, label, detail, onClick, onMore, moreLabel,
         onContextMenu={(e) => onMore && e.preventDefault()}
         disabled={!onClick}
         aria-label={detail ? `${label}: ${detail}` : label}
-        className={`flex h-14 w-full items-center justify-center rounded-2xl ring-1 transition-transform select-none active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-40 disabled:active:scale-100 ${
+        className={`flex h-12 w-full items-center justify-center rounded-2xl ring-1 transition-transform select-none active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-40 disabled:active:scale-100 ${
           isActive ? "bg-accent/15 ring-accent/40" : "bg-white/[0.07] ring-white/10"
         }`}
       >
@@ -115,7 +115,7 @@ export function HubTile({ icon: Icon, label, detail, onClick, onMore, moreLabel,
   );
 }
 
-/** A tile's corner action: a small pill with a swap arrow and what it switches to. */
+/** A tile's corner action: a round button showing what it switches to. */
 function CornerBadge({ badge }: { badge: TileBadge }) {
   const { icon: Icon, label, onClick } = badge;
   return (
@@ -126,9 +126,8 @@ function CornerBadge({ badge }: { badge: TileBadge }) {
       className="group absolute right-0 top-0 flex h-11 w-16 items-start justify-end rounded-tr-2xl p-1.5 focus:outline-none"
       aria-label={label}
     >
-      <span className="flex items-center gap-0.5 rounded-full bg-black/45 px-1.5 py-1 text-gray-200 ring-1 ring-white/15 transition-transform group-active:scale-90 group-focus-visible:ring-2 group-focus-visible:ring-accent group-disabled:opacity-40">
-        <ArrowLeftRight className="h-3 w-3" strokeWidth={2.25} aria-hidden />
-        <Icon className="h-3.5 w-3.5" strokeWidth={2} />
+      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-gray-100 ring-1 ring-white/15 transition-transform group-active:scale-90 group-focus-visible:ring-2 group-focus-visible:ring-accent group-disabled:opacity-40">
+        <Icon className="h-5 w-5" strokeWidth={2} />
       </span>
     </button>
   );

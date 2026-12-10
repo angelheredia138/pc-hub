@@ -15,6 +15,15 @@ export interface HubSettings {
   theme: string;
   /** Whether the home background takes its colour from what's playing. */
   albumTint: boolean;
+  /**
+   * Whether the home background, while a song plays, is a blurred copy of its cover.
+   * Takes the place of the tint. Missing from a Pi that predates it.
+   */
+  coverBackground?: boolean;
+  /** Whether Bobo shows on home and ambient. Missing from a Pi that predates it: on. */
+  bobo?: boolean;
+  /** The colour of Bobo's headphones while music plays. */
+  boboHeadphones?: "charcoal" | "white" | "deep";
   /** The home tiles in display order. */
   tiles: TileSetting[];
   /** Minutes without a touch before home turns ambient; 0 is off. */

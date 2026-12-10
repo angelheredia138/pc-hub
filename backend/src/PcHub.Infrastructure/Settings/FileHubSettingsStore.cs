@@ -105,7 +105,12 @@ public sealed partial class FileHubSettingsStore : IHubSettingsStore
         return new HubSettings
         {
             Theme = theme,
-            AlbumTint = settings.AlbumTint,
+            AlbumTint = settings.AlbumTint && !settings.CoverBackground,
+            CoverBackground = settings.CoverBackground,
+            Bobo = settings.Bobo,
+            BoboHeadphones = HubSettings.BoboHeadphoneChoices.Contains(settings.BoboHeadphones)
+                ? settings.BoboHeadphones
+                : HubSettings.DefaultBoboHeadphones,
             Tiles = tiles,
             AmbientMinutes = ambient,
             PcSounds = settings.PcSounds,
