@@ -1,4 +1,5 @@
 using System.Text.Json;
+using PcHubAgent.Local;
 using PcHubAgent.Models;
 using PcHubAgent.Pc;
 using PcHubAgent.Rpc;
@@ -28,6 +29,7 @@ public class AgentCommandHandler
     private readonly CallStateTracker Tracker;
     private readonly AgentSnapshot Snapshot;
     private readonly PcCommandHandler Pc;
+    private readonly ClipCommandHandler Clips;
     private readonly ILogger<AgentCommandHandler> Logger;
 
     /// <summary>
@@ -37,18 +39,21 @@ public class AgentCommandHandler
     /// <param name="tracker">The state tracker.</param>
     /// <param name="snapshot">The whole agent's state, for <c>getState</c>.</param>
     /// <param name="pc">The handler for the PC's own commands.</param>
+    /// <param name="clips">The handler for GamingAutomation's clip commands.</param>
     /// <param name="logger">The logger instance.</param>
     public AgentCommandHandler(
         DiscordSessionService session,
         CallStateTracker tracker,
         AgentSnapshot snapshot,
         PcCommandHandler pc,
+        ClipCommandHandler clips,
         ILogger<AgentCommandHandler> logger)
     {
         Session = session;
         Tracker = tracker;
         Snapshot = snapshot;
         Pc = pc;
+        Clips = clips;
         Logger = logger;
     }
 
@@ -108,6 +113,11 @@ public class AgentCommandHandler
         if (PcCommandHandler.Handles(command.Cmd))
         {
             return await Pc.HandleAsync(command);
+        }
+
+        if (ClipCommandHandler.Handles(command.Cmd))
+        {
+            return await Clips.HandleAsync(command, cancellationToken);
         }
 
         var validation = Validate(command);

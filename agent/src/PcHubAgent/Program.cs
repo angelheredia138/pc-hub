@@ -2,6 +2,7 @@ using PcHubAgent.Audio;
 using PcHubAgent;
 using PcHubAgent.Auth;
 using PcHubAgent.Configuration;
+using PcHubAgent.Local;
 using PcHubAgent.Logging;
 using PcHubAgent.Pc;
 using PcHubAgent.Rpc;
@@ -126,6 +127,7 @@ builder.Services.AddSingleton<IDisplayControl>(provider => provider.GetRequiredS
 builder.Services.AddHostedService(provider => provider.GetRequiredService<DisplayService>());
 builder.Services.AddSingleton<ISoundControl, SoundService>();
 builder.Services.AddSingleton<PcCommandHandler>();
+builder.Services.AddSingleton<ClipCommandHandler>();
 
 builder.Services.AddSingleton<KnownCallChannels>();
 builder.Services.AddSingleton<IDiscordAudioSessions, CoreAudioDiscordSessions>();
@@ -134,6 +136,19 @@ builder.Services.AddSingleton<DiscordSessionService>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<DiscordSessionService>());
 builder.Services.AddSingleton<AgentCommandHandler>();
 builder.Services.AddHostedService<PiLink>();
+
+// A local pipe for GamingAutomation: its clips for the hub (thumbnails, star, retry,
+// undo), and Discord held muted while a clip's name is spoken.
+builder.Services.AddSingleton<ISelfMute, DiscordSelfMute>();
+builder.Services.AddSingleton<SelfMuteHold>();
+builder.Services.AddSingleton<IClipThumbnails, WindowsClipThumbnails>();
+builder.Services.AddSingleton(provider => new ClipBoard(
+    provider.GetRequiredService<PcStateTracker>(),
+    provider.GetRequiredService<IClipThumbnails>(),
+    provider.GetRequiredService<ILogger<ClipBoard>>()));
+builder.Services.AddSingleton<ClipLink>();
+builder.Services.AddSingleton<IClipCommands>(provider => provider.GetRequiredService<ClipLink>());
+builder.Services.AddHostedService<LocalBridge>();
 
 using var host = builder.Build();
 await host.RunAsync();

@@ -72,6 +72,38 @@ export interface PcPower {
   wakeSentAt: string | null;
 }
 
+/** One OBS replay GamingAutomation saved. */
+export interface PcClip {
+  /** The clip's original file name without the extension; survives renames and stars. */
+  id: string;
+  /** The file's name now. */
+  fileName: string;
+  /** The name said for it; null if none. */
+  name: string | null;
+  /** The game running when it was saved, such as "VALORANT"; null if none or unknown. */
+  game: string | null;
+  /** When OBS saved it (ISO 8601). */
+  savedAt: string;
+  /** Its size once saved. */
+  bytes: number | null;
+  isStarred: boolean;
+  save: "saving" | "saved" | "failed";
+  /** While naming by voice is busy with it: waiting for a name, hearing one, or transcribing it. */
+  naming: "listening" | "talking" | "transcribing" | null;
+  /** While listening: how long it waits for the name to start (ms), for the countdown. */
+  listenMs: number | null;
+  /** A path on the Pi, versioned by content; null until there's a picture. */
+  thumbnailUrl: string | null;
+}
+
+/** GamingAutomation's recent clips. */
+export interface PcClips {
+  /** GamingAutomation is connected: star, retry and undo work. */
+  isConnected: boolean;
+  /** Newest first. */
+  items: PcClip[];
+}
+
 /** The two display modes. */
 export type PcDisplayMode = "both" | "mainOnly";
 
@@ -89,6 +121,8 @@ export interface PcState {
   /** Null when no second monitor is set up on the PC. */
   display: PcDisplay | null;
   power: PcPower;
+  /** Null until an agent that knows about clips has connected. */
+  clips: PcClips | null;
 }
 
 /** A message on the PC event stream. */
@@ -109,4 +143,5 @@ export const PcErrorCode = {
   NotFound: "PC_NOT_FOUND",
   DisplayUnavailable: "PC_DISPLAY_UNAVAILABLE",
   WakeNotConfigured: "PC_WAKE_NOT_CONFIGURED",
+  ClipsUnavailable: "PC_CLIPS_UNAVAILABLE",
 } as const;

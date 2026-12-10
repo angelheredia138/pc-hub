@@ -35,6 +35,9 @@ public enum PcFailureKind
     /// <summary>"Turn on PC" isn't set up: no MAC address on the Pi.</summary>
     WakeNotConfigured,
 
+    /// <summary>GamingAutomation isn't running on the PC, or it refused the clip change (the message says why).</summary>
+    ClipsUnavailable,
+
     /// <summary>The agent failed internally.</summary>
     AgentError
 }

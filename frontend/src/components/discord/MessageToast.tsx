@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ImageOff, X } from "lucide-react";
+import { ImageOff } from "lucide-react";
 import type { DiscordMessageMedia, DiscordNotification } from "../../models/discord";
 import {
   MEDIA_PREVIEW_TIMEOUT_MS,
@@ -11,6 +11,7 @@ import {
   toastText,
 } from "../../utils/discordNotifications";
 import { DiscordAvatar } from "./DiscordAvatar";
+import { ToastCard } from "../toasts/ToastStack";
 
 /** Props for the MessageToast component. */
 export interface MessageToastProps {
@@ -51,72 +52,44 @@ export function MessageToast({ notification, isCompact = false, onDismiss }: Mes
   }, [id, duration, revealed, leaving, leave, onDismiss]);
 
   return (
-    // The shell folds to zero height as it leaves; the gap below the toast is inside it,
-    // so the stack closes up smoothly instead of jumping.
-    <div className={`toast-shell ${leaving ? "toast-leave" : ""}`}>
-      <div className="pb-2">
-        <div className="toast-in w-80 overflow-hidden rounded-xl border border-gray-700 bg-black/85 shadow-lg">
-          <div className="flex cursor-pointer gap-2.5 p-2.5" onClick={leave}>
-            <DiscordAvatar user={author} sizeClassName="h-9 w-9 text-sm" />
+    <ToastCard
+      leading={<DiscordAvatar user={author} sizeClassName="h-11 w-11 text-lg" />}
+      title={title}
+      dismissLabel="Dismiss message"
+      isLeaving={leaving}
+      onLeave={leave}
+      bar={{ durationMs: duration, color: "#5865f2", resetKey: revealed ? "revealed" : "hidden" }}
+    >
+      {text && (
+        <p className={`${isCompact ? "line-clamp-1" : "line-clamp-3"} whitespace-pre-line wrap-break-word text-sm text-gray-200`}>
+          <ToastText text={text} />
+        </p>
+      )}
 
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start gap-1">
-                <p className="min-w-0 flex-1 truncate pt-0.5 text-sm font-semibold text-white">{title}</p>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    leave();
-                  }}
-                  className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-accent"
-                  aria-label="Dismiss message"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {text && (
-                <p
-                  className={`${isCompact ? "line-clamp-1" : "line-clamp-3"} whitespace-pre-line wrap-break-word text-sm text-gray-200`}
-                >
-                  <ToastText text={text} />
-                </p>
-              )}
-
-              {!first && isAwaitingGif(notification) && (
-                <div className={isCompact ? "mt-1.5" : "mt-2"}>
-                  <AwaitedGif placeholderClassName={isCompact ? "h-12" : "h-40"} />
-                </div>
-              )}
-
-              {first && (
-                <div className={`relative w-fit max-w-full ${isCompact ? "mt-1.5" : "mt-2"}`}>
-                  <ToastMedia
-                    key={first.url}
-                    media={first}
-                    sizeClassName={isCompact ? "max-h-12" : "max-h-40"}
-                    placeholderClassName={isCompact ? "h-12" : "h-40"}
-                    isRevealed={revealed}
-                    onReveal={() => setRevealed(true)}
-                  />
-                  {!isCompact && rest.length > 0 && (
-                    <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold text-white">
-                      +{rest.length}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div
-            key={revealed ? "revealed" : "hidden"}
-            className="toast-countdown h-0.5 bg-[#5865f2]"
-            style={{ animationDuration: `${duration}ms`, animationPlayState: leaving ? "paused" : "running" }}
-            aria-hidden="true"
-          />
+      {!first && isAwaitingGif(notification) && (
+        <div className={isCompact ? "mt-1.5" : "mt-2"}>
+          <AwaitedGif placeholderClassName={isCompact ? "h-12" : "h-40"} />
         </div>
-      </div>
-    </div>
+      )}
+
+      {first && (
+        <div className={`relative w-fit max-w-full ${isCompact ? "mt-1.5" : "mt-2"}`}>
+          <ToastMedia
+            key={first.url}
+            media={first}
+            sizeClassName={isCompact ? "max-h-12" : "max-h-40"}
+            placeholderClassName={isCompact ? "h-12" : "h-40"}
+            isRevealed={revealed}
+            onReveal={() => setRevealed(true)}
+          />
+          {!isCompact && rest.length > 0 && (
+            <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold text-white">
+              +{rest.length}
+            </span>
+          )}
+        </div>
+      )}
+    </ToastCard>
   );
 }
 

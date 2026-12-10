@@ -55,7 +55,7 @@ public sealed class HubSettingsTests : IDisposable
 
         Assert.Equal("ocean", reloaded.Theme);
         Assert.True(reloaded.AlbumTint);
-        Assert.Equal(["power", "music", "discord", "audio", "display"], reloaded.Tiles.Select(t => t.Id));
+        Assert.Equal(["power", "music", "discord", "audio", "display", "clips"], reloaded.Tiles.Select(t => t.Id));
         Assert.False(reloaded.Tiles[1].Visible);
     }
 
@@ -72,7 +72,7 @@ public sealed class HubSettingsTests : IDisposable
             ],
         });
 
-        Assert.Equal(["audio", "music", "discord", "display", "power"], saved.Tiles.Select(t => t.Id));
+        Assert.Equal(["audio", "music", "discord", "display", "power", "clips"], saved.Tiles.Select(t => t.Id));
         Assert.False(saved.Tiles[0].Visible);
     }
 

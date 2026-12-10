@@ -73,6 +73,7 @@ public class PcService : IPcService
             AgentErrorCodes.MediaUnavailable => new PcCommandException(PcFailureKind.MediaUnavailable, error.Message),
             AgentErrorCodes.NotFound => new PcCommandException(PcFailureKind.NotFound, error.Message),
             AgentErrorCodes.DisplayUnavailable => new PcCommandException(PcFailureKind.DisplayUnavailable, error.Message),
+            AgentErrorCodes.ClipsUnavailable => new PcCommandException(PcFailureKind.ClipsUnavailable, error.Message),
             AgentErrorCodes.Timeout => new PcCommandException(PcFailureKind.Timeout, "The PC did not answer in time."),
             null => new PcCommandException(PcFailureKind.AgentError, "The PC reported an unspecified failure."),
             _ => new PcCommandException(PcFailureKind.AgentError, error.Message)
@@ -84,6 +85,30 @@ public class PcService : IPcService
 
     /// <inheritdoc />
     public byte[]? GetArtwork(string? version) => Store.GetArtwork(version);
+
+    /// <inheritdoc />
+    public byte[]? GetClipThumbnail(string clipId, string? version) => Store.GetClipThumbnail(clipId, version);
+
+    /// <inheritdoc />
+    public Task StarClipAsync(string clipId, bool starred, CancellationToken cancellationToken)
+    {
+        RequireId(clipId, "clipId");
+        return ExecuteAsync(new AgentCommand(string.Empty, AgentCommandNames.ClipsStar, Value: starred, ClipId: clipId), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task UndoClipNameAsync(string clipId, CancellationToken cancellationToken)
+    {
+        RequireId(clipId, "clipId");
+        return ExecuteAsync(new AgentCommand(string.Empty, AgentCommandNames.ClipsUndoName, ClipId: clipId), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task RetryClipNameAsync(string clipId, CancellationToken cancellationToken)
+    {
+        RequireId(clipId, "clipId");
+        return ExecuteAsync(new AgentCommand(string.Empty, AgentCommandNames.ClipsRetryName, ClipId: clipId), cancellationToken);
+    }
 
     /// <inheritdoc />
     public Task SetVolumeAsync(int volume, CancellationToken cancellationToken) =>

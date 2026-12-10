@@ -13,6 +13,8 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { AddPhotoPage } from "./pages/AddPhotoPage";
 import { PhoneToasts } from "./components/phone/PhoneToasts";
 import { PhoneCallOverlay } from "./components/phone/PhoneCallOverlay";
+import { ClipToasts } from "./components/clips/ClipToasts";
+import { ToastStackProvider } from "./components/toasts/ToastStack";
 import { LoadingSpinner } from "./components/LoadingSpinner";
 
 /**
@@ -95,13 +97,14 @@ function AppRoutes() {
 }
 
 /**
- * Phone text popups and the ringing-call screen over every screen, while logged in
- * (their stream needs the session).
+ * Phone text popups, the ringing-call screen and the clip toast over every screen, while
+ * logged in (their streams need the session).
  */
 function PhoneLayer() {
   const { isAuthenticated } = useAuth();
   return isAuthenticated ? (
     <>
+      <ClipToasts />
       <PhoneToasts />
       <PhoneCallOverlay />
     </>
@@ -117,8 +120,10 @@ function App() {
             <DiscordProvider>
               <PcProvider>
                 <PhoneProvider>
-                  <AppRoutes />
-                  <PhoneLayer />
+                  <ToastStackProvider>
+                    <AppRoutes />
+                    <PhoneLayer />
+                  </ToastStackProvider>
                 </PhoneProvider>
               </PcProvider>
             </DiscordProvider>

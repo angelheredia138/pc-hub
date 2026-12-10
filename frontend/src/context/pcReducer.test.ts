@@ -11,6 +11,7 @@ import {
   PcActionType,
   pcReducer,
   selectPcView,
+  liveClips,
 } from "./pcReducer";
 
 const speakers = { id: "sp", name: "XV240Y X1 (NVIDIA High Definition Audio)", label: "Speakers", isDefault: true };
@@ -40,6 +41,7 @@ function pcState(overrides: Partial<PcState> = {}): PcState {
     media,
     display: null,
     power: { canWake: true, wakeSentAt: null },
+    clips: null,
     ...overrides,
   };
 }
@@ -196,5 +198,36 @@ describe("displayTile", () => {
       detail: "PC asleep or off",
       target: null,
     });
+  });
+});
+
+describe("liveClips", () => {
+  const listening = {
+    id: "Replay 1",
+    fileName: "Replay 1.mp4",
+    name: null,
+    game: "VALORANT",
+    savedAt: "2026-12-09T18:23:51-06:00",
+    bytes: null,
+    isStarred: false,
+    save: "saving" as const,
+    naming: "listening" as const,
+    listenMs: 3000,
+    thumbnailUrl: null,
+  };
+
+  it("passes live clips through", () => {
+    const clips = { isConnected: true, items: [listening] };
+    expect(liveClips(clips, true)).toBe(clips);
+  });
+
+  it("keeps the list when not live, but nothing can change and nothing is being named", () => {
+    const stale = liveClips({ isConnected: true, items: [listening] }, false)!;
+    expect(stale.isConnected).toBe(false);
+    expect(stale.items[0]).toMatchObject({ id: "Replay 1", naming: null, listenMs: null });
+  });
+
+  it("is nothing before any clips are known", () => {
+    expect(liveClips(null, false)).toBeNull();
   });
 });

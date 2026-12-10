@@ -65,6 +65,12 @@ public static class AgentProtocol
     /// <summary>Message type for <see cref="DisplayStateEvent"/>.</summary>
     public const string DisplayStateType = "display.state";
 
+    /// <summary>Message type for <see cref="ClipsStateEvent"/>.</summary>
+    public const string ClipsStateType = "clips.state";
+
+    /// <summary>How many recent clips the state keeps, newest first.</summary>
+    public const int MaxClips = 20;
+
     /// <summary>How many recent message notifications the state keeps, most recent first.</summary>
     public const int MaxNotifications = 5;
 }
@@ -151,6 +157,9 @@ public static class AgentErrorCodes
 
     /// <summary>The second monitor isn't configured or connected, or Windows refused the change.</summary>
     public const string DisplayUnavailable = "DISPLAY_UNAVAILABLE";
+
+    /// <summary>GamingAutomation isn't connected, or it refused a clip command (the message says why).</summary>
+    public const string ClipsUnavailable = "CLIPS_UNAVAILABLE";
 }
 
 /// <summary>
@@ -166,6 +175,7 @@ public static class AgentErrorCodes
 /// <param name="DeviceId">For <c>audio.setOutput</c>: an <see cref="AudioOutputDto.Id"/>.</param>
 /// <param name="SessionId">For the <c>audio.setSession*</c> commands: an <see cref="AudioSessionDto.Id"/>.</param>
 /// <param name="Mode">For <c>display.setMode</c>: one of <see cref="DisplayModes"/>; for <c>sound.play</c>, one of <see cref="SoundNames"/>.</param>
+/// <param name="ClipId">For the <c>clips.*</c> commands: a <see cref="ClipDto.Id"/>.</param>
 public sealed record AgentCommand(
     string Id,
     string Cmd,
@@ -175,7 +185,8 @@ public sealed record AgentCommand(
     int? Volume = null,
     string? DeviceId = null,
     string? SessionId = null,
-    string? Mode = null);
+    string? Mode = null,
+    string? ClipId = null);
 
 /// <summary>
 /// The command names on <see cref="AgentCommand.Cmd"/>.
@@ -253,6 +264,15 @@ public static class AgentCommandNames
 
     /// <summary>Stops the phone sound playing on the PC, such as the ring once a call stops ringing.</summary>
     public const string SoundStop = "sound.stop";
+
+    /// <summary>Stars (<see cref="AgentCommand.Value"/> true) or unstars a clip: GamingAutomation moves it into or out of the Starred folder.</summary>
+    public const string ClipsStar = "clips.star";
+
+    /// <summary>Renames a clip back to the name OBS gave it.</summary>
+    public const string ClipsUndoName = "clips.undoName";
+
+    /// <summary>Listens for a clip's name again, then renames it.</summary>
+    public const string ClipsRetryName = "clips.retryName";
 }
 
 /// <summary>
@@ -553,6 +573,11 @@ public sealed record AudioStateEvent(long Seq, AudioStateDto? Audio) : AgentEven
 /// <param name="Display">The whole display section; null when no second monitor is configured.</param>
 public sealed record DisplayStateEvent(long Seq, DisplayStateDto? Display) : AgentEvent(AgentProtocol.DisplayStateType, Seq);
 
+/// <summary>A clip was saved, named, renamed, starred or deleted, or GamingAutomation came or went.</summary>
+/// <param name="Seq">Sequence number.</param>
+/// <param name="Clips">The whole clips section.</param>
+public sealed record ClipsStateEvent(long Seq, ClipsStateDto? Clips) : AgentEvent(AgentProtocol.ClipsStateType, Seq);
+
 /// <summary>What's playing on the PC changed.</summary>
 /// <param name="Seq">Sequence number.</param>
 /// <param name="Media">The session shown; null when no app has one.</param>
@@ -564,7 +589,8 @@ public sealed record MediaStateEvent(long Seq, MediaStateDto? Media) : AgentEven
 /// <param name="Audio">Outputs and master volume; null if the agent can't read them.</param>
 /// <param name="Media">What's playing; null when nothing has a media session.</param>
 /// <param name="Display">The second monitor; null when none is configured, or from agents that predate it.</param>
-public sealed record PcStateDto(AudioStateDto? Audio, MediaStateDto? Media, DisplayStateDto? Display = null);
+/// <param name="Clips">GamingAutomation's recent clips; null from agents that predate it.</param>
+public sealed record PcStateDto(AudioStateDto? Audio, MediaStateDto? Media, DisplayStateDto? Display = null, ClipsStateDto? Clips = null);
 
 /// <summary>
 /// The second monitor, the one "Main only" detaches.
@@ -640,3 +666,79 @@ public sealed record MediaStateDto(
     bool CanPrevious,
     bool IsSpotify,
     string? ArtworkJpeg);
+
+// ── Clips: GamingAutomation's OBS replays ───────────────────────────────────────────
+
+/// <summary>
+/// The values of <see cref="ClipDto.Save"/>.
+/// </summary>
+public static class ClipSaveStates
+{
+    /// <summary>OBS is still writing the file.</summary>
+    public const string Saving = "saving";
+
+    /// <summary>The file is complete.</summary>
+    public const string Saved = "saved";
+
+    /// <summary>OBS never finished it, or it ended up empty.</summary>
+    public const string Failed = "failed";
+}
+
+/// <summary>
+/// The values of <see cref="ClipDto.Naming"/>: what clip naming by voice is doing.
+/// </summary>
+public static class ClipNamingStates
+{
+    /// <summary>Waiting for the user to start talking, for <see cref="ClipDto.ListenMs"/>.</summary>
+    public const string Listening = "listening";
+
+    /// <summary>The user is saying the name.</summary>
+    public const string Talking = "talking";
+
+    /// <summary>whisper is turning it into text.</summary>
+    public const string Transcribing = "transcribing";
+}
+
+/// <summary>
+/// GamingAutomation's recent clips.
+/// </summary>
+/// <param name="Connected">Whether GamingAutomation is connected to the agent; without it the list is the last known one and nothing can be changed.</param>
+/// <param name="Clips">Newest first, at most <see cref="AgentProtocol.MaxClips"/>.</param>
+public sealed record ClipsStateDto(bool Connected, IReadOnlyList<ClipDto> Clips)
+{
+    /// <inheritdoc />
+    public bool Equals(ClipsStateDto? other)
+    {
+        return other is not null && Connected == other.Connected && Clips.SequenceEqual(other.Clips);
+    }
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(Connected, Clips.Count);
+}
+
+/// <summary>
+/// One clip.
+/// </summary>
+/// <param name="Id">The clip's original file name without the extension, such as "Replay 2026-12-09 18-23-51". It survives renames and moves.</param>
+/// <param name="FileName">The file's name now.</param>
+/// <param name="Name">The spoken name; null if it has none.</param>
+/// <param name="Game">The game that was running when it was saved, such as "VALORANT"; null if none or unknown.</param>
+/// <param name="SavedAt">When OBS saved it.</param>
+/// <param name="Bytes">The file's size, once saved.</param>
+/// <param name="Starred">Whether it's in the Starred folder.</param>
+/// <param name="Save">One of <see cref="ClipSaveStates"/>.</param>
+/// <param name="Naming">One of <see cref="ClipNamingStates"/> while naming by voice is busy with it; null otherwise.</param>
+/// <param name="ListenMs">While <see cref="ClipNamingStates.Listening"/>: how long it waits for the user to start talking.</param>
+/// <param name="ThumbnailJpeg">A small frame of the video as a base64 JPEG; null until it has been made.</param>
+public sealed record ClipDto(
+    string Id,
+    string FileName,
+    string? Name,
+    string? Game,
+    DateTimeOffset SavedAt,
+    long? Bytes,
+    bool Starred,
+    string Save,
+    string? Naming,
+    int? ListenMs,
+    string? ThumbnailJpeg);

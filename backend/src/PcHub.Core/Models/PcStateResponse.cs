@@ -38,6 +38,92 @@ public class PcStateResponse
     /// Turning the PC on from the Pi.
     /// </summary>
     public PcPower Power { get; set; } = new();
+
+    /// <summary>
+    /// GamingAutomation's recent clips; null until an agent that knows about clips has
+    /// connected.
+    /// </summary>
+    public PcClips? Clips { get; set; }
+}
+
+/// <summary>
+/// The OBS replays GamingAutomation saved, newest first.
+/// </summary>
+public class PcClips
+{
+    /// <summary>
+    /// Whether GamingAutomation is connected to the agent. Without it the list is the last
+    /// known one, and star, retry and undo can't work.
+    /// </summary>
+    public bool IsConnected { get; set; }
+
+    /// <summary>
+    /// The clips, newest first.
+    /// </summary>
+    public List<PcClip> Items { get; set; } = new();
+}
+
+/// <summary>
+/// One clip.
+/// </summary>
+public class PcClip
+{
+    /// <summary>
+    /// The clip's original file name without the extension; stays the same through
+    /// renames and stars. Pass it to the clip endpoints.
+    /// </summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The file's name now.
+    /// </summary>
+    public string FileName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The name said for it; null if none.
+    /// </summary>
+    public string? Name { get; set; }
+
+    /// <summary>
+    /// The game running when it was saved, such as "VALORANT"; null if none or unknown.
+    /// </summary>
+    public string? Game { get; set; }
+
+    /// <summary>
+    /// When OBS saved it.
+    /// </summary>
+    public DateTimeOffset SavedAt { get; set; }
+
+    /// <summary>
+    /// Its size, once saved.
+    /// </summary>
+    public long? Bytes { get; set; }
+
+    /// <summary>
+    /// Whether it's starred (in the Starred folder).
+    /// </summary>
+    public bool IsStarred { get; set; }
+
+    /// <summary>
+    /// <c>saving</c>, <c>saved</c> or <c>failed</c>.
+    /// </summary>
+    public string Save { get; set; } = "saved";
+
+    /// <summary>
+    /// <c>listening</c> (waiting for a name to start), <c>talking</c> or
+    /// <c>transcribing</c> while naming by voice is busy with it; null otherwise.
+    /// </summary>
+    public string? Naming { get; set; }
+
+    /// <summary>
+    /// While listening: how long it waits for the name to start, for the countdown.
+    /// </summary>
+    public int? ListenMs { get; set; }
+
+    /// <summary>
+    /// Where to load its thumbnail from; it changes with the picture. Null until there is one.
+    /// </summary>
+    public string? ThumbnailUrl { get; set; }
 }
 
 /// <summary>

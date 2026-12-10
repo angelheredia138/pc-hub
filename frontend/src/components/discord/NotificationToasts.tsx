@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type { DiscordNotification } from "../../models/discord";
 import { dismissToast, emptyToastFeed, updateToastFeed } from "../../utils/discordNotifications";
 import { MessageToast } from "./MessageToast";
+import { ToastSlot } from "../toasts/ToastStack";
 
 /** Props for the NotificationToasts component. */
 export interface NotificationToastsProps {
@@ -12,7 +13,7 @@ export interface NotificationToastsProps {
 }
 
 /**
- * A stack of toasts for Discord messages, newest on top. Each message shows once, for a
+ * Toasts for Discord messages, in the shared stack at the top centre, newest on top. Each message shows once, for a
  * few seconds; see {@link updateToastFeed} for what counts as new.
  */
 export function NotificationToasts({ notifications, isLive }: NotificationToastsProps) {
@@ -33,11 +34,10 @@ export function NotificationToasts({ notifications, isLive }: NotificationToasts
   }
 
   return (
-    // Clipped rather than spilling off a short screen; older toasts are compact anyway.
-    <div className="pointer-events-auto flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden" aria-live="polite">
+    <ToastSlot name="discord">
       {feed.toasts.map((n, i) => (
         <MessageToast key={n.id} notification={n} isCompact={i > 0} onDismiss={dismiss} />
       ))}
-    </div>
+    </ToastSlot>
   );
 }

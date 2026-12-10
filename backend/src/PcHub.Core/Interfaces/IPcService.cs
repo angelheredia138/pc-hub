@@ -22,6 +22,31 @@ public interface IPcService
     /// <returns>The JPEG bytes, or null if there's none at that version.</returns>
     byte[]? GetArtwork(string? version);
 
+    /// <summary>Gets a clip's thumbnail.</summary>
+    /// <param name="clipId">The clip.</param>
+    /// <param name="version">The version in the thumbnail URL; a stale one finds nothing.</param>
+    /// <returns>The JPEG bytes, or null if there's none at that version.</returns>
+    byte[]? GetClipThumbnail(string clipId, string? version);
+
+    /// <summary>Stars or unstars a clip: GamingAutomation moves it into or out of its Starred folder.</summary>
+    /// <param name="clipId">A <see cref="PcClip.Id"/>.</param>
+    /// <param name="starred">True to star.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes when the file has moved.</returns>
+    Task StarClipAsync(string clipId, bool starred, CancellationToken cancellationToken);
+
+    /// <summary>Renames a clip back to the name OBS gave it.</summary>
+    /// <param name="clipId">A <see cref="PcClip.Id"/>.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes when the file is renamed.</returns>
+    Task UndoClipNameAsync(string clipId, CancellationToken cancellationToken);
+
+    /// <summary>Listens for a clip's name again; the clip is renamed once it's heard.</summary>
+    /// <param name="clipId">A <see cref="PcClip.Id"/>.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes when the PC has started listening.</returns>
+    Task RetryClipNameAsync(string clipId, CancellationToken cancellationToken);
+
     /// <summary>Sets the master volume.</summary>
     /// <param name="volume">0–100; values outside are clamped.</param>
     /// <param name="cancellationToken">Cancellation token.</param>

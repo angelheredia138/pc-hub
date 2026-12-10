@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Monitor, Music, Power } from "lucide-react";
+import { Clapperboard, Monitor, Music, Power } from "lucide-react";
 import { usePlayback } from "../hooks/usePlayback";
 import { usePlaybackSync } from "../hooks/usePlaybackSync";
 import { useVolumeControl } from "../hooks/useVolumeControl";
@@ -16,6 +16,8 @@ import { useIdle } from "../hooks/useIdle";
 import { NowPlayingTile } from "../components/home/NowPlayingTile";
 import { outputIcon } from "../components/audio/OutputList";
 import { AudioSheet } from "../components/audio/AudioSheet";
+import { ClipsSheet } from "../components/clips/ClipsSheet";
+import { isClipBusy } from "../utils/clips";
 import { DiscordLayer } from "../components/discord/DiscordLayer";
 import { DiscordHealthDot } from "../components/discord/DiscordHealthDot";
 import { PowerSheet } from "../components/power/PowerSheet";
@@ -30,7 +32,7 @@ import type { TileId } from "../models/settings";
 /**
  * Column widths. minmax(0, …) lets a tile shrink below its text (which truncates);
  * plain 1fr would grow to fit it and push the row off the screen. The in-call Discord
- * tile is a little wider, for its phone icon and three buttons.
+ * tile is a little wider, for its three buttons.
  */
 const DISCORD_TILE_WIDTH = "minmax(0, 1.4fr)";
 
@@ -99,6 +101,17 @@ export function HomePage() {
   const display = displayTile(pc, pc.displaySwitchingTo);
   const displayTarget = display.target;
 
+  // The Clips tile: opens the recent clips. Lit while GamingAutomation is connected,
+  // pulsing while a clip is saving or being named.
+  const [clipsOpen, setClipsOpen] = useState(false);
+  const clipsConnected = pc.isLive && (pc.clips?.isConnected ?? false);
+  const latestClip = pc.clips?.items[0] ?? null;
+  const clipsDetail = !pc.isLive
+    ? (pc.status ?? "Unavailable")
+    : !clipsConnected
+      ? "GamingAutomation off"
+      : (latestClip?.name ?? (latestClip ? "Latest clip unnamed" : "No clips"));
+
   // The tiles, in the order and selection chosen in the settings.
   const tiles: Record<TileId, ReactNode> = {
     music: <HubTile icon={Music} label="Music" detail="Spotify" onClick={openPlayer} />,
@@ -144,6 +157,16 @@ export function HomePage() {
         moreLabel="Open power options"
       />
     ),
+    clips: (
+      <HubTile
+        icon={Clapperboard}
+        label="Clips"
+        detail={clipsDetail}
+        isActive={clipsConnected}
+        isBusy={pc.clips?.items.some(isClipBusy) ?? false}
+        onClick={() => setClipsOpen(true)}
+      />
+    ),
   };
   // Ambient mode after a while without a touch: the cover of whatever plays, or a big
   // clock. Waking closes any sheet that was open, so a tap lands on a clean home.
@@ -152,6 +175,7 @@ export function HomePage() {
     setPowerOpen(false);
     setMissedOpen(false);
     setAudioOpen(false);
+    setClipsOpen(false);
     wake();
   };
   const ambientTrack: AmbientTrack | null =
@@ -231,6 +255,7 @@ export function HomePage() {
       </div>
 
       {audioOpen && !isIdle && <AudioSheet onClose={() => setAudioOpen(false)} />}
+      {clipsOpen && !isIdle && <ClipsSheet onClose={() => setClipsOpen(false)} />}
       {powerOpen && !isIdle && <PowerSheet onClose={() => setPowerOpen(false)} onGoodnight={() => setSaidGoodnight(true)} />}
       {missedOpen && !isIdle && <MissedTextsSheet onClose={() => setMissedOpen(false)} />}
       {saidGoodnight && <GoodnightScreen />}

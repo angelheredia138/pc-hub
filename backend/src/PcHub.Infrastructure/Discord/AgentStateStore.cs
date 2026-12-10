@@ -49,6 +49,9 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
     /// <summary>Where the kiosk loads the PC's media artwork from.</summary>
     public const string ArtworkPath = "/api/pc/media/artwork";
 
+    /// <summary>Where the kiosk loads clip thumbnails from: this, the escaped clip id, then <c>/thumbnail</c>.</summary>
+    public const string ClipsPath = "/api/pc/clips/";
+
     private readonly object Gate = new();
     private readonly List<Subscription<DiscordStateResponse>> DiscordSubscribers = new();
     private readonly List<Subscription<PcStateResponse>> PcSubscribers = new();
@@ -62,6 +65,7 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
     private DateTimeOffset? LastSeenAt;
     private byte[]? Artwork;
     private string? ArtworkVersion;
+    private Dictionary<string, (byte[] Bytes, string Version)> Thumbnails = new();
     private DateTimeOffset? WakeSentAt;
     private readonly PcOptions PcSettings;
 
@@ -146,6 +150,20 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
     }
 
     /// <summary>
+    /// A clip's thumbnail.
+    /// </summary>
+    /// <param name="clipId">The clip.</param>
+    /// <param name="version">The version from the thumbnail URL.</param>
+    /// <returns>The JPEG, or null if there is none at that version.</returns>
+    public byte[]? GetClipThumbnail(string clipId, string? version)
+    {
+        lock (Gate)
+        {
+            return Thumbnails.TryGetValue(clipId, out var thumbnail) && thumbnail.Version == version ? thumbnail.Bytes : null;
+        }
+    }
+
+    /// <summary>
     /// Applies a snapshot or event from the agent.
     /// </summary>
     /// <param name="message">The message.</param>
@@ -167,6 +185,7 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
                     State = snapshot.State;
                     Synced = true;
                     UpdateArtworkLocked(State.Pc?.Media);
+                    UpdateThumbnailsLocked(State.Pc?.Clips);
                     PublishLocked(discord: true, pc: true);
                     return ApplyResult.Applied;
 
@@ -185,10 +204,15 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
                     LastSeq = evt.Seq;
                     State = Fold(State, evt);
 
-                    var isPc = evt is AudioStateEvent or MediaStateEvent or DisplayStateEvent;
+                    var isPc = evt is AudioStateEvent or MediaStateEvent or DisplayStateEvent or ClipsStateEvent;
                     if (evt is MediaStateEvent media)
                     {
                         UpdateArtworkLocked(media.Media);
+                    }
+
+                    if (evt is ClipsStateEvent clips)
+                    {
+                        UpdateThumbnailsLocked(clips.Clips);
                     }
 
                     PublishLocked(discord: !isPc, pc: isPc);
@@ -228,8 +252,17 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
             {
                 State = State with
                 {
-                    // Whatever was playing can't be trusted once the PC stops answering.
-                    Pc = State.Pc == null ? null : State.Pc with { Media = null },
+                    // Whatever was playing can't be trusted once the PC stops answering, nor
+                    // a clip being named; the clips themselves are still on the PC.
+                    Pc = State.Pc == null ? null : State.Pc with
+                    {
+                        Media = null,
+                        Clips = State.Pc.Clips == null ? null : State.Pc.Clips with
+                        {
+                            Connected = false,
+                            Clips = State.Pc.Clips.Clips.Select(c => c with { Naming = null, ListenMs = null }).ToList()
+                        }
+                    },
                     IncomingCall = null,
                     OngoingCalls = null,
                     Call = State.Call == null
@@ -337,6 +370,33 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
         }
     }
 
+    /// <summary>
+    /// Keeps each clip's thumbnail bytes here, like the artwork, versioned by content.
+    /// </summary>
+    private void UpdateThumbnailsLocked(ClipsStateDto? clips)
+    {
+        var next = new Dictionary<string, (byte[] Bytes, string Version)>(StringComparer.Ordinal);
+        foreach (var clip in clips?.Clips ?? Array.Empty<ClipDto>())
+        {
+            if (clip.ThumbnailJpeg == null)
+            {
+                continue;
+            }
+
+            try
+            {
+                var bytes = Convert.FromBase64String(clip.ThumbnailJpeg);
+                next[clip.Id] = (bytes, Convert.ToHexString(SHA256.HashData(bytes), 0, 8).ToLowerInvariant());
+            }
+            catch (FormatException)
+            {
+                // No picture for this one.
+            }
+        }
+
+        Thumbnails = next;
+    }
+
     private PcStateResponse BuildPcLocked()
     {
         var live = Link == DiscordAgentLinkState.Connected && Synced;
@@ -375,6 +435,26 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
                 }).ToList(),
                 Volume = audio.Volume,
                 IsMuted = audio.Muted
+            },
+            Clips = State?.Pc?.Clips is not { } clips ? null : new PcClips
+            {
+                IsConnected = live && clips.Connected,
+                Items = clips.Clips.Select(c => new PcClip
+                {
+                    Id = c.Id,
+                    FileName = c.FileName,
+                    Name = c.Name,
+                    Game = c.Game,
+                    SavedAt = c.SavedAt,
+                    Bytes = c.Bytes,
+                    IsStarred = c.Starred,
+                    Save = c.Save,
+                    Naming = live ? c.Naming : null,
+                    ListenMs = live ? c.ListenMs : null,
+                    ThumbnailUrl = Thumbnails.TryGetValue(c.Id, out var thumbnail)
+                        ? $"{ClipsPath}{Uri.EscapeDataString(c.Id)}/thumbnail?v={thumbnail.Version}"
+                        : null
+                }).ToList()
             },
             Media = media == null ? null : new PcMedia
             {
@@ -416,6 +496,7 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream
             AudioStateEvent audio => state with { Pc = (state.Pc ?? new PcStateDto(null, null)) with { Audio = audio.Audio } },
             MediaStateEvent media => state with { Pc = (state.Pc ?? new PcStateDto(null, null)) with { Media = media.Media } },
             DisplayStateEvent display => state with { Pc = (state.Pc ?? new PcStateDto(null, null)) with { Display = display.Display } },
+            ClipsStateEvent clips => state with { Pc = (state.Pc ?? new PcStateDto(null, null)) with { Clips = clips.Clips } },
             NotificationEvent notification => state with
             {
                 Notifications = new[] { notification.Notification }

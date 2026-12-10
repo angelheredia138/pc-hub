@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { usePhone } from "../../hooks/usePhone";
 import type { PhoneToast as PhoneToastModel } from "../../utils/phoneToasts";
 import { PhoneToast } from "./PhoneToast";
+import { ToastSlot } from "../toasts/ToastStack";
 
 /** Keyed by arrival too: when the phone updates a notification, its popup starts over. */
 const toastKey = (t: PhoneToastModel) => `${t.notification.id}:${t.notification.receivedAt}`;
 
 /**
- * Texts from the paired iPhone, as popups at the top centre of every screen, newest
- * first. A tap anywhere outside them sends the ones showing away (the tap still reaches
+ * Texts from the paired iPhone, as popups in the shared stack at the top centre of
+ * every screen, newest first. A tap anywhere outside them sends the ones showing away (the tap still reaches
  * whatever it landed on). Rendered once for the whole app; the stream behind them is
  * open only while logged in.
  */
@@ -35,11 +36,8 @@ export function PhoneToasts() {
   }
 
   return (
-    <div
-      className="pointer-events-none fixed left-1/2 top-4 z-40 w-104 max-w-[calc(100vw-2rem)] -translate-x-1/2"
-      aria-live="polite"
-    >
-      <div ref={stack} className="pointer-events-auto flex flex-col">
+    <ToastSlot name="phone">
+      <div ref={stack} className="flex flex-col">
         {/* Keyed by arrival too: when the phone updates a notification (more texts in
             the same conversation), its popup starts over rather than inheriting a
             half-run countdown or a leave already in progress. */}
@@ -52,6 +50,6 @@ export function PhoneToasts() {
           />
         ))}
       </div>
-    </div>
+    </ToastSlot>
   );
 }

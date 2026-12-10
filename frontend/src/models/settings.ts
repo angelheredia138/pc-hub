@@ -1,7 +1,7 @@
 // Models for the hub's settings screen.
 
 /** The home tiles, by id. */
-export type TileId = "music" | "discord" | "audio" | "display" | "power";
+export type TileId = "music" | "discord" | "audio" | "display" | "power" | "clips";
 
 /** One home tile: which, and whether it shows. */
 export interface TileSetting {

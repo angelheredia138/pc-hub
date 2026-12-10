@@ -38,7 +38,7 @@ public sealed record HubSettings
     public const string DefaultTheme = "classic";
 
     /// <summary>The home tiles the hub knows, in their original order.</summary>
-    public static readonly IReadOnlyList<string> KnownTiles = ["music", "discord", "audio", "display", "power"];
+    public static readonly IReadOnlyList<string> KnownTiles = ["music", "discord", "audio", "display", "power", "clips"];
 
     /// <summary>Every known tile, shown, in the original order.</summary>
     public static IReadOnlyList<TileSetting> DefaultTiles { get; } =

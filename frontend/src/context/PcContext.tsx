@@ -42,6 +42,12 @@ interface PcContextValue extends PcView {
   shutDown: () => Promise<void>;
   /** Shuts the PC down, then the Pi. Resolves true once the Pi has accepted. */
   goodnight: () => Promise<boolean>;
+  /** Stars or unstars a clip. A failure shows as {@link error}. */
+  starClip: (clipId: string, starred: boolean) => Promise<void>;
+  /** Renames a clip back to OBS's name. */
+  undoClipName: (clipId: string) => Promise<void>;
+  /** Listens for a clip's name again. */
+  retryClipName: (clipId: string) => Promise<void>;
 }
 
 const PcContext = createContext<PcContextValue | null>(null);
@@ -165,6 +171,13 @@ export function PcProvider({ children }: { children: ReactNode }) {
     [run],
   );
 
+  const starClip = useCallback(
+    (clipId: string, starred: boolean) => quietly(() => pcService.starClip(clipId, starred)),
+    [quietly],
+  );
+  const undoClipName = useCallback((clipId: string) => quietly(() => pcService.undoClipName(clipId)), [quietly]);
+  const retryClipName = useCallback((clipId: string) => quietly(() => pcService.retryClipName(clipId)), [quietly]);
+
   const value = useMemo<PcContextValue>(
     () => ({
       ...view,
@@ -184,6 +197,9 @@ export function PcProvider({ children }: { children: ReactNode }) {
       restart,
       shutDown,
       goodnight,
+      starClip,
+      undoClipName,
+      retryClipName,
     }),
     [
       view,
@@ -203,6 +219,9 @@ export function PcProvider({ children }: { children: ReactNode }) {
       restart,
       shutDown,
       goodnight,
+      starClip,
+      undoClipName,
+      retryClipName,
     ],
   );
 

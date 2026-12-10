@@ -237,6 +237,61 @@ public class PcController : ControllerBase
     }
 
     /// <summary>
+    /// Stars or unstars a clip.
+    /// </summary>
+    /// <param name="clipId">The clip.</param>
+    /// <param name="value">True to star.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>204 No Content once the file has moved.</returns>
+    [HttpPost("clips/{clipId}/star")]
+    public Task<IActionResult> StarClip(string clipId, [FromQuery, BindRequired] bool value, CancellationToken cancellationToken) =>
+        ExecuteAsync(ct => PcService.StarClipAsync(clipId, value, ct), cancellationToken);
+
+    /// <summary>
+    /// Renames a clip back to the name OBS gave it.
+    /// </summary>
+    /// <param name="clipId">The clip.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>204 No Content once it's renamed.</returns>
+    [HttpPost("clips/{clipId}/undo-name")]
+    public Task<IActionResult> UndoClipName(string clipId, CancellationToken cancellationToken) =>
+        ExecuteAsync(ct => PcService.UndoClipNameAsync(clipId, ct), cancellationToken);
+
+    /// <summary>
+    /// Listens for a clip's name again.
+    /// </summary>
+    /// <param name="clipId">The clip.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>204 No Content once the PC is listening.</returns>
+    [HttpPost("clips/{clipId}/retry-name")]
+    public Task<IActionResult> RetryClipName(string clipId, CancellationToken cancellationToken) =>
+        ExecuteAsync(ct => PcService.RetryClipNameAsync(clipId, ct), cancellationToken);
+
+    /// <summary>
+    /// A clip's thumbnail. Versioned like the artwork, so it can be cached for good.
+    /// </summary>
+    /// <param name="clipId">The clip.</param>
+    /// <param name="v">The version from the state's thumbnail URL.</param>
+    /// <returns>The JPEG, or 404 once it has been replaced.</returns>
+    [HttpGet("clips/{clipId}/thumbnail")]
+    public IActionResult ClipThumbnail(string clipId, [FromQuery] string? v)
+    {
+        if (!HasSession())
+        {
+            return NoSessionResult();
+        }
+
+        var bytes = PcService.GetClipThumbnail(clipId, v);
+        if (bytes == null)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        return File(bytes, "image/jpeg");
+    }
+
+    /// <summary>
     /// The browser's event stream: a WebSocket that receives the whole
     /// <see cref="PcStateResponse"/> as <c>{"type":"state","state":…}</c> on connect and
     /// on every change.
@@ -319,6 +374,7 @@ public class PcController : ControllerBase
             PcFailureKind.NotFound => (StatusCodes.Status404NotFound, "PC_NOT_FOUND"),
             PcFailureKind.DisplayUnavailable => (StatusCodes.Status409Conflict, "PC_DISPLAY_UNAVAILABLE"),
             PcFailureKind.WakeNotConfigured => (StatusCodes.Status503ServiceUnavailable, "PC_WAKE_NOT_CONFIGURED"),
+            PcFailureKind.ClipsUnavailable => (StatusCodes.Status409Conflict, "PC_CLIPS_UNAVAILABLE"),
             _ => (StatusCodes.Status502BadGateway, "PC_AGENT_ERROR")
         };
 

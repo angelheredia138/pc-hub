@@ -1,4 +1,14 @@
-import type { PcAudio, PcAudioOutput, PcDisplay, PcDisplayMode, PcLinkState, PcMedia, PcPower, PcState } from "../models/pc";
+import type {
+  PcAudio,
+  PcAudioOutput,
+  PcClips,
+  PcDisplay,
+  PcDisplayMode,
+  PcLinkState,
+  PcMedia,
+  PcPower,
+  PcState,
+} from "../models/pc";
 
 /**
  * PC UI state. As with Discord, `server` is only ever replaced whole by a push;
@@ -69,6 +79,8 @@ export interface PcView {
   power: PcPower | null;
   /** The agent link, or null before the first push. */
   link: PcLinkState | null;
+  /** GamingAutomation's clips, last known; null if never known. Nothing is being named unless live. */
+  clips: PcClips | null;
 }
 
 /**
@@ -110,6 +122,22 @@ export function selectPcView(state: PcUiState): PcView {
     display: server?.display ?? null,
     power: server?.power ?? null,
     link: state.isSocketOpen ? (server?.agent.link ?? null) : null,
+    clips: liveClips(server?.clips ?? null, isLive),
+  };
+}
+
+/**
+ * The clips as the kiosk may show them: when the PC isn't live, the list is the last
+ * known one, nothing can be changed, and nothing is being named.
+ */
+export function liveClips(clips: PcClips | null, isLive: boolean): PcClips | null {
+  if (!clips || isLive) {
+    return clips;
+  }
+
+  return {
+    isConnected: false,
+    items: clips.items.map((c) => (c.naming === null ? c : { ...c, naming: null, listenMs: null })),
   };
 }
 

@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { ChevronDown, ChevronUp, Music, Power, Volume2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Clapperboard, Music, Power, Volume2 } from "lucide-react";
 import { useSettings } from "../../context/SettingsContext";
 import type { TileId } from "../../models/settings";
 import { isLastAlwaysShown, moveTile, toggleTile } from "../../utils/themes";
@@ -12,6 +12,7 @@ const TILE_INFO: Record<TileId, { name: string; icon: ComponentType<TileIconProp
   audio: { name: "Audio", icon: Volume2 },
   display: { name: "Display", icon: DualMonitorIcon },
   power: { name: "Power", icon: Power },
+  clips: { name: "Clips", icon: Clapperboard },
 };
 
 const arrowClass =

@@ -33,19 +33,19 @@ describe("themes", () => {
 
 describe("tiles", () => {
   it("moves a tile one place either way", () => {
-    expect(moveTile(tiles, 0, 1).map((t) => t.id)).toEqual(["discord", "music", "audio", "display", "power"]);
-    expect(moveTile(tiles, 4, -1).map((t) => t.id)).toEqual(["music", "discord", "audio", "power", "display"]);
+    expect(moveTile(tiles, 0, 1).map((t) => t.id)).toEqual(["discord", "music", "audio", "display", "power", "clips"]);
+    expect(moveTile(tiles, 5, -1).map((t) => t.id)).toEqual(["music", "discord", "audio", "display", "clips", "power"]);
   });
 
   it("doesn't move a tile past either end", () => {
     expect(moveTile(tiles, 0, -1)).toBe(tiles);
-    expect(moveTile(tiles, 4, 1)).toBe(tiles);
+    expect(moveTile(tiles, 5, 1)).toBe(tiles);
   });
 
   it("hides and shows a tile", () => {
     const hidden = toggleTile(tiles, "display");
-    expect(visibleTileIds(hidden)).toEqual(["music", "discord", "audio", "power"]);
-    expect(visibleTileIds(toggleTile(hidden, "display"))).toEqual(["music", "discord", "audio", "display", "power"]);
+    expect(visibleTileIds(hidden)).toEqual(["music", "discord", "audio", "power", "clips"]);
+    expect(visibleTileIds(toggleTile(hidden, "display"))).toEqual(["music", "discord", "audio", "display", "power", "clips"]);
   });
 
   it("keeps the last shown tile", () => {

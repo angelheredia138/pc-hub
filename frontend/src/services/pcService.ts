@@ -116,6 +116,21 @@ export function setDisplayMode(mode: PcDisplayMode): Promise<void> {
   return command("/api/pc/display/mode", "PUT", "Failed to change the screens", { mode });
 }
 
+/** Stars a clip (GamingAutomation moves it into its Starred folder), or unstars it. */
+export function starClip(clipId: string, starred: boolean): Promise<void> {
+  return command(`/api/pc/clips/${encodeURIComponent(clipId)}/star?value=${starred}`, "POST", "Failed to star the clip");
+}
+
+/** Renames a clip back to the name OBS gave it. */
+export function undoClipName(clipId: string): Promise<void> {
+  return command(`/api/pc/clips/${encodeURIComponent(clipId)}/undo-name`, "POST", "Failed to undo the name");
+}
+
+/** Listens for a clip's name again. */
+export function retryClipName(clipId: string): Promise<void> {
+  return command(`/api/pc/clips/${encodeURIComponent(clipId)}/retry-name`, "POST", "Failed to name the clip");
+}
+
 /** Callbacks for {@link connectEvents}. */
 export interface PcEventHandlers {
   onState: (state: PcState) => void;

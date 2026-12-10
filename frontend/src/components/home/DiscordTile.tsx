@@ -1,8 +1,6 @@
 import { PhoneOff } from "lucide-react";
 import { useDiscord } from "../../hooks/useDiscord";
-import { callTitle } from "../../utils/discordCall";
 import { SelfControls } from "../discord/SelfControls";
-import { DiscordIcon } from "./TileIcons";
 
 /**
  * Whether the home screen has a Discord tile right now: only during a call. Out of a
@@ -15,9 +13,9 @@ export function useDiscordTileShown(): boolean {
 }
 
 /**
- * The home screen's Discord tile, shown during a call: a highlighted tile with Discord's
- * logo (a tap opens the call sheet) and the three buttons, mute, deafen and leave. Who
- * is in the call shows in the top-left box, so the tile carries no words.
+ * The home screen's Discord tile, shown during a call: a highlighted tile with just the
+ * three buttons, mute, deafen and leave. Who is in the call shows in the top-left box,
+ * which also opens the call sheet, so the tile carries no logo or words.
  */
 export function DiscordTile() {
   const discord = useDiscord();
@@ -30,18 +28,10 @@ export function DiscordTile() {
 
   return (
     <div
-      className={`flex h-14 w-full items-center justify-between gap-1.5 rounded-2xl bg-accent/15 px-2 ring-1 ring-accent/40 ${
+      className={`flex h-14 w-full min-w-0 items-center justify-evenly gap-1 rounded-2xl bg-accent/15 px-1.5 ring-1 ring-accent/40 ${
         discord.isStale ? "opacity-60" : ""
       }`}
     >
-      <button
-        onClick={discord.openCallSheet}
-        className="flex h-full min-w-9 flex-1 items-center justify-center rounded-xl focus:outline-none focus:ring-2 focus:ring-accent"
-        aria-label={`Open the call with ${callTitle(call)}`}
-      >
-        <DiscordIcon className="h-6 w-6 shrink-0 text-accent-light" />
-      </button>
-
       <SelfControls
         selfMute={state.selfMute}
         selfDeaf={state.selfDeaf}

@@ -255,6 +255,43 @@ How it works, and its limits:
   A restart while detached brings it back too. The state follows Windows' own
   display-change event, so Win+P or a cable shows on the hub as well.
 
+## Local pipe: GamingAutomation's clips and the clip-naming mute
+
+[GamingAutomation](https://github.com/angelheredia138/gaming-automation) talks to the agent
+over a named pipe on the PC, `\\.\pipe\PcHubAgent.Local` (`Local/LocalBridge.cs`). The
+pipe is `CurrentUserOnly`: only your Windows user can open it, including GamingAutomation,
+which runs elevated as you. It takes a few connections at once, of two kinds, told apart by
+the first line:
+
+**The clip session** (first line is JSON; `Local/ClipLink.cs`, `Local/LocalProtocol.cs`).
+GamingAutomation keeps it open and reconnects if the agent restarts. It sends
+`{"type":"hello","clips":[...]}` with its 20 newest clips (the clip folder and its
+`Starred` subfolder), then `{"type":"clip","clip":{...}}` whenever one changes (saving,
+listening for a name, talking, transcribing, named, saved, failed) and
+`{"type":"removed","id":...}` when one is deleted. The agent keeps the newest 20
+(`Local/ClipBoard.cs`), adds a thumbnail to each saved clip (Windows' own video thumbnail,
+shrunk to a 256 px JPEG, made once per clip), and publishes the whole list as
+`clips.state`. The Pi's `clips.star`, `clips.undoName` and `clips.retryName` go back down
+the pipe as `{"type":"command","req":...,"cmd":"star"|"undoName"|"retryName","id":...}`;
+GamingAutomation answers `{"type":"result","req":...,"ok":...,"error":...}` within 10 s,
+or the hub says it's still working on it. A clip's id is its original file name without
+the extension, so it survives renames and stars.
+
+**The mute** (plain text, one command per line). So friends don't hear a clip's name,
+GamingAutomation asks the agent to self-mute you in Discord for those few seconds:
+
+| Command | Answer |
+| --- | --- |
+| `mute` | `muted`, `already-muted`, `not-in-call`, `busy` or `failed <reason>` |
+| `unmute` | `ok` or `failed <reason>` |
+| `ping` | `pong` |
+
+The mute goes through the same path as the hub's Mute button, so the hub shows it too.
+Only what the hold changed is undone: someone already muted stays muted, and if you
+unmute by hand meanwhile, nothing is sent at the end. The hold also ends when the
+connection that started it closes (a crash included) or after 20 s, so a lost client
+can't leave you muted.
+
 ## Diagnosing
 
 Set `"Discord": { "LogRawEvents": true }` in `appsettings.Local.json` and rerun the

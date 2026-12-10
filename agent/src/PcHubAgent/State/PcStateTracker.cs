@@ -15,6 +15,7 @@ public class PcStateTracker
     private AudioStateDto? Audio;
     private MediaStateDto? Media;
     private DisplayStateDto? Display;
+    private ClipsStateDto? Clips;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PcStateTracker"/> class.
@@ -35,7 +36,7 @@ public class PcStateTracker
     {
         lock (Sequence.Gate)
         {
-            return new PcStateDto(Audio, Media, Display);
+            return new PcStateDto(Audio, Media, Display, Clips);
         }
     }
 
@@ -95,6 +96,26 @@ public class PcStateTracker
 
             Display = display;
             Sink.Publish(new DisplayStateEvent(Sequence.Next(), display));
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Replaces the clips section.
+    /// </summary>
+    /// <param name="clips">GamingAutomation's recent clips.</param>
+    /// <returns>True if it changed and an event was published.</returns>
+    public bool SetClips(ClipsStateDto? clips)
+    {
+        lock (Sequence.Gate)
+        {
+            if (Equals(Clips, clips))
+            {
+                return false;
+            }
+
+            Clips = clips;
+            Sink.Publish(new ClipsStateEvent(Sequence.Next(), clips));
             return true;
         }
     }

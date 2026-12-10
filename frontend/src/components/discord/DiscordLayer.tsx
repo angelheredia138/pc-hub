@@ -43,7 +43,7 @@ export function DiscordLayer({ children }: DiscordLayerProps) {
 
   return (
     <>
-      {/* The corner column, and message toasts to its right (in the corner when it's empty). */}
+      {/* The corner column. Message toasts render here but show in the shared stack, top centre. */}
       <div className="pointer-events-none absolute left-4 top-4 z-30 flex items-start gap-3">
         {hasCorner && (
           // data-discord-corner: pages with content in this corner measure it to keep clear.
