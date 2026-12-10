@@ -147,7 +147,7 @@ the toast is fully visible above him), a low battery, Settings › Show Bobo off
 the kiosk's CPU in `top` idle before and after; Bobo should add next to nothing.
 **Nothing is merged until the developer has seen it running.**
 
-## Phase 2 preview (voice; not this item)
+## Phase 2 preview (voice; the next item, ready to start: phase 1 and its polish in `24-…` are done)
 
 Wake word **"Bobo"** alone (cheap detector such as openWakeWord on the PC mic, then
 whisper confirms the transcript starts with "Bobo"), a listening chime in the

@@ -3,7 +3,42 @@
 Handoff written 2026-12-10, at the end of the session that built Bobo's face, the
 equalizer and the bop-to-the-sound (`22-bobo-face.md`, `23-bobo-beat.md`).
 
-## Where things stand
+## Status: DONE (2026-12-10). Voice (phase 2) is ready to start.
+
+**Nothing in this file blocks phase 2 any more.** Items 1, 1b and 2 below are all
+done, approved by the developer, committed and on `main` (`545e2f6`, fast-forwarded
+from `feat/bobo-face` and pushed). Go straight to "3. Then: voice" at the end, and
+the plan in `22-bobo-face.md` under "Phase 2 preview".
+
+What shipped, in short (all in `frontend/src/utils/bobo.ts`, tests in `bobo.test.ts`):
+
+- **Timing kept exactly:** the same hits as before (`HIT_RISE` 0.06,
+  `MIN_HIT_GAP_MS` 260, `LATELY_MS` 220). Raising the gap was tried and rejected:
+  on real data it made him fire ~370 ms after a beat, off the grid.
+- **Off-beats:** a hit within 400 ms of the last *beat* (`QUICK_HIT_MS`) is an
+  off-beat: a dip 0.6 as deep, and no swing. It's measured from the last beat, not
+  the last hit, so a real beat after an off-beat still counts.
+- **Fixed sway, no randomness** (the developer's ask): `SWAY_PATTERN` is left,
+  middle, right, middle, over and over. He moves to the next spot on a beat, at most
+  every 550 ms. The middle is a straight-down bop (13%); the sides lean 7% sideways,
+  12% down, 5.5° tilt. `nextGrooveStep` and the random moves are gone.
+- **Rounder dips:** a stiff spring going down (30/s), so the bottom still lands on
+  the hit (~75 ms), and soft ones coming back up (16/s) and side to side (10/s).
+  The push fades over 240 ms, the lean over 1100 ms.
+- **1b, singing (option 1, screen only):** `bopVoice` is the middle bands (2–5).
+  It's compared with its own last few seconds and spread, so a swell (−1…1) is
+  relative to the song. A swell lifts him up to 5% and widens his lean up to 1.6×.
+  In silence he keeps what he'd heard, and the first singing sets the baseline, so a
+  song starting or a pause isn't a swell. Options 2 and 3 (PC-side vocal or pitch)
+  were not needed.
+- **2, home placement: option (b) picked.** Bobo stays at 250. The now-playing tile
+  is slimmer (`p-2`, 56 px cover, `p-3` buttons), the tile row is `h-12`, and Bobo's
+  area is `pt-24`. Ambient is unchanged.
+- Checks at commit: frontend 224 tests pass, tsc is clean, eslint shows the same 6
+  errors that were already there (none in Bobo's files). Deployed to the Pi
+  (frontend).
+
+## Where things stood before this work (history)
 
 - All of Bobo's work is **uncommitted** on `feat/bobo-face`. It covers the face, moods,
   headphones, the ambient layout, the equalizer, the bop to the sound, and the
@@ -31,7 +66,7 @@ equalizer and the bop-to-the-sound (`22-bobo-face.md`, `23-bobo-beat.md`).
 So keep the timing, which reacts to the music's own hits. Change the look of the
 motion only.
 
-## Next session, in order
+## The polish plan (done; kept for history)
 
 ### 1. Bigger, smoother bops (don't lose the timing)
 
@@ -120,11 +155,11 @@ should keep driving the dips either way, because that timing is what they liked.
   developer pick. Check with and without a song playing: the now-playing tile
   changes the free space.
 
-### 3. Then: voice (Bobo phase 2)
+### 3. Then: voice (Bobo phase 2): READY, start here
 
-Once the bop and placement are approved (and the branch is committed and merged
-when the developer says so), move on to voice. The plan is in
-`prompts/22-bobo-face.md` under "Phase 2 preview".
+The bop and placement are approved, committed and merged (see "Status" at the top),
+so start on voice now. The plan is in `prompts/22-bobo-face.md` under "Phase 2
+preview".
 
 - Wake word "Bobo", checked with Whisper on the PC, with a chime.
 - "Bobo, clip that" is the only command that mutes Discord.
