@@ -206,7 +206,11 @@ To force a fresh login: `sudo systemctl stop pc-hub && rm ~/pc-hub/data/session.
   (`setup-pi.sh` does this).
 - **Discord tile says the agent is off.** Check the `PcHubAgent` Scheduled Task on the PC
   and its logs in `%LOCALAPPDATA%\PcHubAgent\logs`.
-- **Texts stopped arriving.** Reboot the Pi rather than restarting Bluetooth; see
+- **Texts stopped arriving.** If the phone shows as connected, the ANCS observer may have
+  missed it reconnecting; `ancs-watchdog` (installed by `setup-phone.sh`) notices within
+  about two minutes and restarts the observer, or do it now with
+  `sudo systemctl restart ancs4linux-observer` (`journalctl -u ancs-watchdog` shows what
+  it did). Otherwise reboot the Pi rather than restarting Bluetooth; see
   `prompts/13-pc-hub-roadmap.md` §5 for the hard-won Bluetooth notes.
 
 ## Project Reflections

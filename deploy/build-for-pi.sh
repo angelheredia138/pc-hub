@@ -37,6 +37,7 @@ cp "$SCRIPT_DIR/setup-discord.sh" "$OUTPUT_DIR/setup-discord.sh"
 cp "$SCRIPT_DIR/setup-phone.sh" "$OUTPUT_DIR/setup-phone.sh"
 cp "$SCRIPT_DIR/phone-bridge.py" "$OUTPUT_DIR/phone-bridge.py"
 cp "$SCRIPT_DIR/phone-bridge.service" "$OUTPUT_DIR/phone-bridge.service"
+cp "$SCRIPT_DIR/ancs-watchdog.sh" "$OUTPUT_DIR/ancs-watchdog.sh"
 cp "$SCRIPT_DIR/pc-hub.service" "$OUTPUT_DIR/pc-hub.service" 2>/dev/null || true
 cp "$SCRIPT_DIR/pc-hub-kiosk.desktop" "$OUTPUT_DIR/pc-hub-kiosk.desktop" 2>/dev/null || true
 

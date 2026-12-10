@@ -207,6 +207,26 @@ ExecStart=/usr/bin/btmgmt connectable on
 WantedBy=multi-user.target
 EOF
 
+# The observer can miss the phone reconnecting and then never ask for notifications
+# again. The watchdog checks BlueZ and restarts the observer when that happens.
+step "Installing the notification watchdog"
+install -m 755 "$APP_DIR/ancs-watchdog.sh" /usr/local/bin/pc-hub-ancs-watchdog
+cat > /etc/systemd/system/ancs-watchdog.service <<'EOF'
+[Unit]
+Description=PC Hub: re-subscribe to iPhone notifications after a missed reconnect
+After=bluetooth.service ancs4linux-observer.service
+Wants=ancs4linux-observer.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/pc-hub-ancs-watchdog
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
 step "Installing services"
 install -m 644 "$SRC/autorun/ancs4linux-observer.service" /etc/systemd/system/ancs4linux-observer.service
 install -m 644 "$SRC/autorun/ancs4linux-advertising.service" /etc/systemd/system/ancs4linux-advertising.service
@@ -215,12 +235,12 @@ sed -e "s|__APP_USER__|$APP_USER|g" -e "s|__APP_DIR__|$APP_DIR|g" \
 chmod 644 /etc/systemd/system/phone-bridge.service
 
 systemctl daemon-reload
-systemctl enable -q ancs4linux-observer.service ancs4linux-advertising.service phone-bridge.service pc-hub-bt-connectable.service
-systemctl restart ancs4linux-observer.service ancs4linux-advertising.service phone-bridge.service
+systemctl enable -q ancs4linux-observer.service ancs4linux-advertising.service phone-bridge.service pc-hub-bt-connectable.service ancs-watchdog.service
+systemctl restart ancs4linux-observer.service ancs4linux-advertising.service phone-bridge.service ancs-watchdog.service
 
 echo ""
 echo "==> Done. Services:"
-systemctl --no-pager --lines=0 status ancs4linux-observer ancs4linux-advertising phone-bridge | grep -E '●|Active:' || true
+systemctl --no-pager --lines=0 status ancs4linux-observer ancs4linux-advertising phone-bridge ancs-watchdog | grep -E '●|Active:' || true
 
 HCI=$(ancs4linux-ctl get-all-hci | python3 -c 'import json,sys; print(json.load(sys.stdin)[0])')
 echo ""
