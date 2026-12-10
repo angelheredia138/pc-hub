@@ -1,5 +1,5 @@
 import { type ChangeEvent, type CSSProperties, type PointerEvent, useCallback, useRef } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { Music, Volume2, VolumeX } from "lucide-react";
 import { classifyGesture, sliderValueAt } from "../../utils/sliderGesture";
 
 /** The touch slider's thumb width (index.css, .volume-slider-touch). */
@@ -24,6 +24,11 @@ interface VolumeControlProps {
   variant?: "compact" | "touch" | "wide";
   /** What the slider is called for screen readers. */
   label?: string;
+  /**
+   * "song" shows a music note instead of a speaker, for Spotify's own volume where the
+   * PC's volume is also on screen.
+   */
+  icon?: "speaker" | "song";
 }
 
 /**
@@ -40,6 +45,7 @@ export function VolumeControl({
   onMuteToggle,
   variant = "compact",
   label = "Volume",
+  icon = "speaker",
 }: VolumeControlProps) {
   const isTouch = variant !== "compact";
   const sliderSize = {
@@ -73,6 +79,8 @@ export function VolumeControl({
       >
         {isMuted ? (
           <VolumeX className="h-5 w-5" />
+        ) : icon === "song" ? (
+          <Music className="h-5 w-5" />
         ) : (
           <Volume2 className="h-5 w-5" />
         )}

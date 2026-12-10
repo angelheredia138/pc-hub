@@ -14,7 +14,9 @@ interface NowPlayingTileProps {
   onPlayPause?: () => void;
   /** Skips forward. Without it the button is hidden. */
   onSkipNext?: () => void;
-  /** 0–100. */
+  /** Whether to show the volume slider (Spotify's own volume). */
+  showVolume?: boolean;
+  /** Spotify's volume, 0–100. */
   volume: number;
   isMuted: boolean;
   onVolumeChange: (volume: number) => void;
@@ -23,8 +25,9 @@ interface NowPlayingTileProps {
 
 /**
  * The wide home-screen tile for what Spotify is playing: artwork, title and artist (tap
- * to open the full player),
- * play/pause and next, and a finger-sized volume slider.
+ * to open the full player), play/pause and next, and a finger-sized slider for Spotify's
+ * own volume (the song's, not the PC's: that's PcVolumeSlider). The slider is hidden
+ * when Spotify won't take volume changes for the device it plays on.
  */
 export function NowPlayingTile({
   title,
@@ -34,6 +37,7 @@ export function NowPlayingTile({
   onOpen,
   onPlayPause,
   onSkipNext,
+  showVolume = true,
   volume,
   isMuted,
   onVolumeChange,
@@ -91,15 +95,19 @@ export function NowPlayingTile({
         </button>
       )}
 
-      <div className="shrink-0 pl-1 pr-2">
-        <VolumeControl
-          volume={volume}
-          isMuted={isMuted}
-          onVolumeChange={onVolumeChange}
-          onMuteToggle={onMuteToggle}
-          variant="touch"
-        />
-      </div>
+      {showVolume && (
+        <div className="shrink-0 pl-1 pr-2">
+          <VolumeControl
+            volume={volume}
+            isMuted={isMuted}
+            onVolumeChange={onVolumeChange}
+            onMuteToggle={onMuteToggle}
+            variant="touch"
+            label="Song volume"
+            icon="song"
+          />
+        </div>
+      )}
     </div>
   );
 }

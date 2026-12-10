@@ -14,6 +14,7 @@ import { DualMonitorIcon } from "../components/home/TileIcons";
 import { AmbientScreen, type AmbientTrack } from "../components/home/AmbientScreen";
 import { useIdle } from "../hooks/useIdle";
 import { NowPlayingTile } from "../components/home/NowPlayingTile";
+import { PcVolumeSlider } from "../components/home/PcVolumeSlider";
 import { outputIcon } from "../components/audio/OutputList";
 import { AudioSheet } from "../components/audio/AudioSheet";
 import { ClipsSheet } from "../components/clips/ClipsSheet";
@@ -64,11 +65,10 @@ export function HomePage() {
   // Keep "what's playing" current while home is showing.
   usePlaybackSync();
 
-  // The slider is the PC's master volume whenever the PC is there; Spotify's otherwise
-  // (Spotify playing on a phone while the PC is off).
+  // Two volumes, kept apart: the now-playing bar's slider is Spotify's own (the song's),
+  // and the upright slider on the right edge is the PC's, shown whenever the PC is there.
   const spotifyVolume = useVolumeControl(volumePercent);
   const masterVolume = useMasterVolume();
-  const slider = masterVolume.isAvailable ? masterVolume : spotifyVolume;
 
   const openPlayer = () => navigate("/media");
 
@@ -229,13 +229,18 @@ export function HomePage() {
           </div>
         </div>
 
+        {/* The PC's volume, between the weather corner and the tiles. */}
+        {masterVolume.isAvailable && (
+          <PcVolumeSlider master={masterVolume} className="absolute bottom-[92px] right-6 top-[148px]" />
+        )}
+
         {/* The clock, centred in whatever space the bottom row leaves. */}
         <div className="flex flex-1 items-center justify-center">
           <Clock onLongPress={() => navigate("/settings")} />
         </div>
 
         {currentTrack && (
-          <div className="mb-3">
+          <div className={`mb-3 ${masterVolume.isAvailable ? "mr-16" : ""}`}>
             <NowPlayingTile
               title={currentTrack.title}
               artist={currentTrack.artist}
@@ -244,7 +249,8 @@ export function HomePage() {
               onOpen={openPlayer}
               onPlayPause={isPlaying ? pause : play}
               onSkipNext={skipNext}
-              {...slider}
+              showVolume={volumePercent !== null}
+              {...spotifyVolume}
             />
           </div>
         )}

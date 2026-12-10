@@ -26,3 +26,11 @@ export function sliderValueAt(clientX: number, left: number, width: number, thum
   const fraction = (clientX - left - thumbPx / 2) / travel;
   return Math.round(Math.min(1, Math.max(0, fraction)) * 100);
 }
+
+/**
+ * The value (0–100) under a finger at clientY on an upright slider, 0 at the bottom,
+ * allowing for the thumb as sliderValueAt does.
+ */
+export function verticalSliderValueAt(clientY: number, top: number, height: number, thumbPx: number): number {
+  return sliderValueAt(top + height - clientY, 0, height, thumbPx);
+}

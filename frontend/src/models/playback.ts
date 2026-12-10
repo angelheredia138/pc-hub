@@ -34,6 +34,8 @@ export interface Device {
   type: string;
   isActive: boolean;
   volumePercent: number;
+  /** False when Spotify refuses volume changes on this device (its iPhone app, for one). */
+  supportsVolume?: boolean;
 }
 
 export interface DeviceList {

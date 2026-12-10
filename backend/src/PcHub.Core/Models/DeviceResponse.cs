@@ -29,4 +29,10 @@ public class DeviceResponse
     /// The current volume percentage (0–100).
     /// </summary>
     public int VolumePercent { get; set; }
+
+    /// <summary>
+    /// Whether the volume can be set from here. Spotify refuses volume changes on some
+    /// devices, such as its app on an iPhone.
+    /// </summary>
+    public bool SupportsVolume { get; set; } = true;
 }

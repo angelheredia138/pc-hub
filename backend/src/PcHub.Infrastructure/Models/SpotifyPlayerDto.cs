@@ -54,6 +54,9 @@ public record SpotifyDeviceDto
 
     /// <summary>Current volume, 0–100. Null for devices that do not report volume.</summary>
     public int? VolumePercent { get; init; }
+
+    /// <summary>Whether the Web API may set this device's volume (false for some phones).</summary>
+    public bool? SupportsVolume { get; init; }
 }
 
 /// <summary>

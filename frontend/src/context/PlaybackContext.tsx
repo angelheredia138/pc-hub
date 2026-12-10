@@ -192,7 +192,9 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
         shuffleState: playbackState?.shuffleState ?? false,
         progressMs: playbackState?.progressMs ?? currentTrack?.progressMs ?? 0,
         durationMs: playbackState?.durationMs ?? currentTrack?.durationMs ?? 0,
-        volumePercent: playbackState?.device?.volumePercent ?? null,
+        // Null too when the device refuses volume changes, so no slider offers one.
+        volumePercent:
+          playbackState?.device?.supportsVolume === false ? null : (playbackState?.device?.volumePercent ?? null),
         at: performance.now(),
       });
 

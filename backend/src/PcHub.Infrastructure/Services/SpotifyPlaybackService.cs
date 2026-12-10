@@ -240,7 +240,8 @@ public class SpotifyPlaybackService : ISpotifyPlaybackService
             Name = device.Name ?? string.Empty,
             Type = device.Type ?? string.Empty,
             IsActive = device.IsActive ?? false,
-            VolumePercent = device.VolumePercent ?? 0
+            VolumePercent = device.VolumePercent ?? 0,
+            SupportsVolume = device.SupportsVolume ?? true
         };
     }
 
