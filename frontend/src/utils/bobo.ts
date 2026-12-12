@@ -6,13 +6,69 @@ import { clipPhase, isClipBusy } from "./clips";
 // look in each mood.
 
 /** Bobo's moods, from what he reacts to. */
-export type BoboMood = "idle" | "alert" | "happy" | "notice" | "droopy" | "music" | "sleepy";
+export type BoboMood =
+  | "idle"
+  | "alert"
+  | "happy"
+  | "notice"
+  | "droopy"
+  | "music"
+  | "sleepy"
+  | "listening"
+  | "thinking"
+  | "worried"
+  | "confused";
+
+/** Where talking to Bobo is, as far as his face cares: null when nobody is. */
+export type BoboVoicePhase = "listening" | "thinking" | "worried" | "confused" | null;
+
+/** A kaomoji face drawn in place of his eyes (see BoboEmote.tsx). */
+export type BoboEmote = "joy" | "cry" | "confused" | "music" | "sob" | "love";
+
+/**
+ * The emoticon eyes for a mood, or null for his normal eyes: ^ ^ tapped or to music,
+ * u u when he couldn't or the phone is dying, @ @ when he didn't understand, > < for a
+ * heart contact's text (over anything but a call or being talked to).
+ */
+export function emoteFor(mood: BoboMood, hearts = false): BoboEmote | null {
+  if (hearts && mood !== "alert" && mood !== "listening" && mood !== "thinking") return "love";
+  switch (mood) {
+    case "happy":
+      return "joy";
+    case "worried":
+      return "cry";
+    case "confused":
+      return "confused";
+    case "music":
+      return "music";
+    case "droopy":
+      return "sob";
+    default:
+      return null;
+  }
+}
 
 /** How long Bobo stays happy after a clip saves (or a poke). */
 export const HAPPY_MS = 2_500;
 
 /** How long Bobo looks up at a new toast. */
 export const NOTICE_MS = 2_000;
+
+/** How long hearts float around Bobo after a text from a heart contact. */
+export const HEARTS_MS = 30_000;
+
+/**
+ * Whether a text's sender is one of the heart contacts: the contact's name is a whole
+ * word (or words) of the sender's name, case ignored ("Sam" matches "Sam Lee", not
+ * "Samantha"). Group names don't count: it's who sent it.
+ */
+export function isHeartSender(sender: string, contacts: readonly string[] | undefined): boolean {
+  const words = ` ${sender.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  return (contacts ?? []).some((contact) => {
+    const wanted = contact.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    return wanted.length > 0 && words.includes(` ${wanted} `);
+  });
+}
 
 /** At or below this battery level (%), Bobo droops. */
 export const LOW_BATTERY = 20;
@@ -39,6 +95,8 @@ export interface BoboMoodInputs {
   isAmbient: boolean;
   /** The time, for sleepy nights. */
   now: Date;
+  /** He heard his name and is listening, or is working out what was said. */
+  voice?: BoboVoicePhase;
 }
 
 /** Whether `hour` (0–23) is night, for a sleepy ambient Bobo. */
@@ -48,16 +106,21 @@ export function isNight(hour: number): boolean {
 
 /**
  * Bobo's mood, the most important first: a tap (or a clip just saved) makes him happy
- * whatever he was doing, for a moment; then a ringing call, then a new toast, then a low
- * phone battery, then music, then sleepy (ambient at night, with nothing playing), else
- * idle.
+ * whatever he was doing, for a moment; then a ringing call, then being talked to
+ * (listening, then thinking, then worried while an answer says he couldn't), then a new toast, then music, then a low phone battery
+ * (music wins: a sad face while he bops looks wrong), then sleepy (ambient at night, with
+ * nothing playing), else idle.
  */
 export function pickMood(inputs: BoboMoodInputs): BoboMood {
   if (inputs.isHappy) return "happy";
   if (inputs.isRinging) return "alert";
+  if (inputs.voice === "listening") return "listening";
+  if (inputs.voice === "thinking") return "thinking";
+  if (inputs.voice === "worried") return "worried";
+  if (inputs.voice === "confused") return "confused";
   if (inputs.isNoticing) return "notice";
-  if (inputs.battery !== null && inputs.battery <= LOW_BATTERY) return "droopy";
   if (inputs.isPlaying) return "music";
+  if (inputs.battery !== null && inputs.battery <= LOW_BATTERY) return "droopy";
   if (inputs.isAmbient && isNight(inputs.now.getHours())) return "sleepy";
   return "idle";
 }
@@ -140,10 +203,17 @@ const SHAPES: Record<BoboMood, EyeShape> = {
   happy: { ...PILL, bottomRight: bottom + 4, bottomRightCtrl: CY - 22, bottomLeftCtrl: CY - 22, bottomLeft: bottom + 4 },
   // A straight lid sloping down to the outer corner.
   droopy: { ...PILL, topLeft: CY + 4, topLeftCtrl: CY + 4, topRightCtrl: CY - 10, topRight: CY - 10 },
-  // Plain eyes; headphones and the groove say it's music.
-  music: PILL,
+  // Happy while he listens: the same ^ ^ as a tap.
+  music: { ...PILL, bottomRight: bottom + 4, bottomRightCtrl: CY - 22, bottomLeftCtrl: CY - 22, bottomLeft: bottom + 4 },
   // Lids most of the way down, a slight droop.
   sleepy: { ...PILL, topLeft: CY + 12, topLeftCtrl: CY + 17, topRightCtrl: CY + 17, topRight: CY + 12 },
+  // All ears: plain eyes, opened wide (the face grows, see index.css).
+  listening: PILL,
+  // Mulling it over: lids half down and level, eyes turned up to one side.
+  thinking: { ...PILL, topLeft: CY - 6, topLeftCtrl: CY - 6, topRightCtrl: CY - 6, topRight: CY - 6 },
+  // He couldn't do it: a gentler droop than sad, and the face shrinks and shivers (index.css).
+  confused: PILL,
+  worried: { ...PILL, topLeft: CY - 4, topLeftCtrl: CY - 6, topRightCtrl: CY - 16, topRight: CY - 18 },
 };
 
 /** The eye's outline as an SVG path, the same commands in every mood so it can morph. */
@@ -184,7 +254,7 @@ export const HEADPHONE_COLOURS: Record<BoboHeadphones, { band: string; cup: stri
 /** How far he leans on each beat he swings on, in order, over and over: left, middle, right, middle. */
 const SWAY_PATTERN = [-1, 0, 1, 0] as const;
 /** A lean to one side: sideways (%), down (%) and tilt (deg) at a full hit. */
-const SWAY_MOVE = { x: 7, y: 12, tilt: 5.5 } as const;
+const SWAY_MOVE = { x: 16, y: 12, tilt: 12 } as const;
 /** The bop in the middle, between leans: straight down, a little deeper. */
 const MIDDLE_DIP = 13;
 

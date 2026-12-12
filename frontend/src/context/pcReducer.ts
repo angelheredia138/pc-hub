@@ -1,6 +1,7 @@
 import type {
   PcAudio,
   PcAudioOutput,
+  PcBobo,
   PcClips,
   PcDisplay,
   PcDisplayMode,
@@ -80,7 +81,8 @@ export interface PcView {
   /** The agent link, or null before the first push. */
   link: PcLinkState | null;
   /** GamingAutomation's clips, last known; null if never known. Nothing is being named unless live. */
-  clips: PcClips | null;
+  clips: PcClips | null;  /** Talking to Bobo; null with an agent that can't listen. No moment unless live. */
+  bobo: PcBobo | null;
 }
 
 /**
@@ -123,6 +125,7 @@ export function selectPcView(state: PcUiState): PcView {
     power: server?.power ?? null,
     link: state.isSocketOpen ? (server?.agent.link ?? null) : null,
     clips: liveClips(server?.clips ?? null, isLive),
+    bobo: server?.bobo ? (isLive ? server.bobo : { ...server.bobo, isListening: false, moment: null }) : null,
   };
 }
 

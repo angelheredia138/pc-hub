@@ -365,35 +365,7 @@ public sealed class CoreAudioService : BackgroundService, IAudioControl
         return Enumerator ?? throw new PcControlException(AgentErrorCodes.AudioUnavailable, "The PC's audio isn't available.");
     }
 
-    private static string? ReadFriendlyName(IMMDevice device)
-    {
-        if (device.OpenPropertyStore(CoreAudio.StgmRead, out var store) != CoreAudio.SOk)
-        {
-            return null;
-        }
-
-        try
-        {
-            var key = CoreAudio.FriendlyName;
-            if (store.GetValue(ref key, out var value) != CoreAudio.SOk)
-            {
-                return null;
-            }
-
-            try
-            {
-                return value.AsString();
-            }
-            finally
-            {
-                CoreAudio.PropVariantClear(ref value);
-            }
-        }
-        finally
-        {
-            CoreAudio.Release(store);
-        }
-    }
+    private static string? ReadFriendlyName(IMMDevice device) => CoreAudio.ReadFriendlyName(device);
 
     private void ForEachSessionOf(string sessionId, Action<ISimpleAudioVolume> action)
     {

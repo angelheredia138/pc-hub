@@ -51,6 +51,40 @@ internal static class CoreAudio
     public static extern int PropVariantClear(ref PropVariant variant);
 
     /// <summary>
+    /// A device's name as Windows shows it ("Headset Microphone (Arctis Nova)"), or null
+    /// when it can't be read.
+    /// </summary>
+    public static string? ReadFriendlyName(IMMDevice device)
+    {
+        if (device.OpenPropertyStore(StgmRead, out var store) != SOk)
+        {
+            return null;
+        }
+
+        try
+        {
+            var key = FriendlyName;
+            if (store.GetValue(ref key, out var value) != SOk)
+            {
+                return null;
+            }
+
+            try
+            {
+                return value.AsString();
+            }
+            finally
+            {
+                PropVariantClear(ref value);
+            }
+        }
+        finally
+        {
+            Release(store);
+        }
+    }
+
+    /// <summary>
     /// Releases a COM object if it is one, ignoring nulls.
     /// </summary>
     public static void Release(object? instance)

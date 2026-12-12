@@ -14,8 +14,10 @@ import { DualMonitorIcon } from "../components/home/TileIcons";
 import { AmbientScreen, type AmbientTrack } from "../components/home/AmbientScreen";
 import { CoverBackdrop } from "../components/home/CoverBackdrop";
 import { Bobo } from "../components/bobo/Bobo";
+import { BoboCaption } from "../components/bobo/BoboCaption";
 import { usePcLevels } from "../hooks/usePcLevels";
 import { useBoboMood } from "../hooks/useBoboMood";
+import { useLongPress } from "../hooks/useLongPress";
 import { useIdle } from "../hooks/useIdle";
 import { NowPlayingTile } from "../components/home/NowPlayingTile";
 import { PcVolumeSlider } from "../components/home/PcVolumeSlider";
@@ -100,6 +102,8 @@ export function HomePage() {
   const [powerOpen, setPowerOpen] = useState(false);
   const [saidGoodnight, setSaidGoodnight] = useState(false);
   const [missedOpen, setMissedOpen] = useState(false);
+  // The clock steps aside while Bobo's caption needs its room.
+  const [captionNeedsClock, setCaptionNeedsClock] = useState(false);
   const power = powerTile(pc);
 
   // The Display tile: one tap detaches or restores the second monitor.
@@ -176,6 +180,8 @@ export function HomePage() {
   // Ambient mode after a while without a touch: the cover of whatever plays, or a big
   // clock. Waking closes any sheet that was open, so a tap lands on a clean home.
   const { isIdle, wake } = useIdle(settings.ambientMinutes ?? 2);
+  // Holding the weather opens settings too: nothing of Bobo's is ever drawn over that corner.
+  const weatherPress = useLongPress(() => navigate("/settings"));
   const wakeHome = () => {
     setPowerOpen(false);
     setMissedOpen(false);
@@ -213,6 +219,7 @@ export function HomePage() {
           <AmbientScreen
             track={ambientTrack}
             boboMood={showBobo ? boboMood : null}
+            boboHearts={bobo.hearts}
             coverBackground={settings.coverBackground === true}
             boboListening={isPlaying}
             onWake={wakeHome}
@@ -234,9 +241,14 @@ export function HomePage() {
           {pc.error && <ErrorMessage message={pc.error} onDismiss={pc.clearError} />}
         </DiscordLayer>
 
-        {/* With Bobo in the middle, the time and date sit small at the top centre. */}
+        {/* With Bobo in the middle, the time and date sit small at the top centre; they
+            step aside while he talks, so his caption can sit above his headphones. */}
         {showBobo && (
-          <div className="absolute left-1/2 top-5 -translate-x-1/2">
+          <div
+            className={`absolute left-1/2 top-5 -translate-x-1/2 transition-opacity duration-300 ${
+              pc.bobo?.moment && captionNeedsClock ? "pointer-events-none opacity-0" : ""
+            }`}
+          >
             <SmallClock onLongPress={() => navigate("/settings")} />
           </div>
         )}
@@ -246,7 +258,9 @@ export function HomePage() {
             <MissedTextsBadge onOpen={() => setMissedOpen(true)} />
           </div>
           <div className="flex flex-col items-end gap-1">
-            <WeatherNow compact={showBobo} />
+            <div className="select-none" {...weatherPress}>
+              <WeatherNow compact={showBobo} />
+            </div>
             <div className="flex items-center gap-2 pr-2">
               <PhoneBattery />
               <DiscordHealthDot />
@@ -265,7 +279,18 @@ export function HomePage() {
         {/* Bobo (or, with him off, the big clock), centred in whatever space the bottom row leaves. */}
         <div className={`flex flex-1 items-center justify-center ${showBobo ? "pt-24" : "pt-8"}`}>
           {showBobo ? (
-            !isIdle && <Bobo mood={boboMood} size={250} onTap={bobo.poke} listening={isPlaying} />
+            !isIdle && (
+              <div className="relative">
+                <Bobo mood={boboMood} size={250} onTap={bobo.poke} listening={isPlaying} hearts={bobo.hearts} />
+                {/* What he says, over his headphones. */}
+                <BoboCaption
+                  moment={pc.bobo?.moment ?? null}
+                  onOpenTexts={() => setMissedOpen(true)}
+                  withPhones={isPlaying}
+                  onNeedsClockRoom={setCaptionNeedsClock}
+                />
+              </div>
+            )
           ) : (
             <Clock onLongPress={() => navigate("/settings")} />
           )}

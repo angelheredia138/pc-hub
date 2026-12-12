@@ -11,6 +11,8 @@ interface SettingsContextValue {
   /** The last save's error, for the settings screen. */
   error: string | null;
   clearError: () => void;
+  /** Reads the Pi's settings again (something other than this screen changed them). */
+  reload: () => void;
   /**
    * The cover art now playing, for the album tint (null when nothing is). The home
    * screen reports it; the glow stays when another screen opens.
@@ -71,12 +73,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const confirmed = useRef<HubSettings>(DEFAULT_SETTINGS);
   const saveSeq = useRef(0);
 
+  const [loads, setLoads] = useState(0);
   useEffect(() => {
     let cancelled = false;
+    const seq = saveSeq.current;
     settingsService
       .getSettings()
       .then((loaded) => {
-        if (cancelled) return;
+        // A save since the read started wins over what the read saw.
+        if (cancelled || seq !== saveSeq.current) return;
         confirmed.current = loaded;
         setSettings(loaded);
       })
@@ -86,7 +91,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loads]);
+  const reload = useCallback(() => setLoads((n) => n + 1), []);
 
   // Work out the glow for the cover now playing.
   useEffect(() => {
@@ -132,7 +138,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const clearError = useCallback(() => setError(null), []);
 
   return (
-    <SettingsContext.Provider value={{ settings, update, error, clearError, setTintArt }}>
+    <SettingsContext.Provider value={{ settings, update, error, clearError, reload, setTintArt }}>
       {children}
     </SettingsContext.Provider>
   );

@@ -99,6 +99,10 @@ public class InMemorySessionManager : ISessionManager, IHostedService, IDisposab
     }
 
     /// <inheritdoc />
+    public string? LatestSessionId() =>
+        Sessions.OrderByDescending(s => s.Value.LastAccessedAt).Select(s => s.Key).FirstOrDefault();
+
+    /// <inheritdoc />
     public void UpdateTokens(string sessionId, SpotifyTokenResponse tokens)
     {
         if (!Sessions.TryGetValue(sessionId, out var entry))

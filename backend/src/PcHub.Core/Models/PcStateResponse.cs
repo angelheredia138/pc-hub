@@ -44,6 +44,102 @@ public class PcStateResponse
     /// connected.
     /// </summary>
     public PcClips? Clips { get; set; }
+
+    /// <summary>
+    /// Talking to Bobo: whether the PC listens for his name, and what he's doing with
+    /// the latest thing said to him. Null until an agent that can listen has connected.
+    /// </summary>
+    public PcBobo? Bobo { get; set; }
+}
+
+/// <summary>
+/// Listening for "Bobo" on the PC's mic, and the moment in progress.
+/// </summary>
+public class PcBobo
+{
+    /// <summary>Whether listening is turned on.</summary>
+    public bool IsEnabled { get; set; }
+
+    /// <summary>Whether the PC's mic is open and listening for his name right now.</summary>
+    public bool IsListening { get; set; }
+
+    /// <summary>Why it isn't listening although turned on; null otherwise.</summary>
+    public string? Problem { get; set; }
+
+    /// <summary>The latest time someone talked to Bobo, while it's still worth showing.</summary>
+    public PcBoboMoment? Moment { get; set; }
+}
+
+/// <summary>
+/// One time someone talked to Bobo, from his name to his answer.
+/// </summary>
+public class PcBoboMoment
+{
+    /// <summary>The same for every phase of one moment.</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>One of <see cref="PcBoboPhases"/>.</summary>
+    public string Phase { get; set; } = PcBoboPhases.Listening;
+
+    /// <summary>What was heard (the command, without his name), once known.</summary>
+    public string? Heard { get; set; }
+
+    /// <summary>Bobo's answer, with <see cref="PcBoboPhases.Reply"/>.</summary>
+    public string? Reply { get; set; }
+
+    /// <summary>False when the answer is a failure or "I didn't catch that".</summary>
+    public bool IsOk { get; set; } = true;
+
+    /// <summary>For "texts from …": the texts themselves, newest first.</summary>
+    public List<PcBoboText>? Texts { get; set; }
+
+    /// <summary>
+    /// For "go home", "go to settings": the hub page the screens should open (<c>home</c>,
+    /// <c>settings</c> or <c>music</c>), once, with this answer.
+    /// </summary>
+    public string? Navigate { get; set; }
+
+    /// <summary>Whether the hub shows the reply as a caption; false when Bobo says it instead (or it needs no words).</summary>
+    public bool Caption { get; set; } = true;
+
+    /// <summary>When this phase began.</summary>
+    public DateTimeOffset At { get; set; }
+}
+
+/// <summary>
+/// The values of <see cref="PcBoboMoment.Phase"/>.
+/// </summary>
+public static class PcBoboPhases
+{
+    /// <summary>He heard his name; the chime played and he's taking the command.</summary>
+    public const string Listening = "listening";
+
+    /// <summary>Working out what was said, or doing it.</summary>
+    public const string Thinking = "thinking";
+
+    /// <summary>His answer is in <see cref="PcBoboMoment.Reply"/>.</summary>
+    public const string Reply = "reply";
+}
+
+/// <summary>
+/// A text, shown in Bobo's answer to "texts from …".
+/// </summary>
+public class PcBoboText
+{
+    /// <summary>Who sent it.</summary>
+    public string From { get; set; } = string.Empty;
+
+    /// <summary>The group chat it was sent to; null for a one-to-one text.</summary>
+    public string? Group { get; set; }
+
+    /// <summary>What it says.</summary>
+    public string Body { get; set; } = string.Empty;
+
+    /// <summary>When it arrived.</summary>
+    public DateTimeOffset ReceivedAt { get; set; }
+
+    /// <summary>The sender's photo, if the hub has one.</summary>
+    public string? PhotoUrl { get; set; }
 }
 
 /// <summary>

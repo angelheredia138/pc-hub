@@ -86,6 +86,17 @@ public sealed class HubSettingsTests : IDisposable
     }
 
     [Fact]
+    public void HeartContactsAreTrimmedDeduplicatedAndCapped()
+    {
+        CreateStore().Save(new HubSettings { HeartContacts = [" Sam ", "", "sam", "B", "C", "D", "E", "F"] });
+
+        var reloaded = CreateStore().Get();
+
+        Assert.Equal(["Sam", "B", "C", "D", "E"], reloaded.HeartContacts);
+        Assert.Empty(new HubSettings().HeartContacts);
+    }
+
+    [Fact]
     public void AnUnknownHeadphoneColourBecomesTheDefault()
     {
         Assert.Equal("white", FileHubSettingsStore.Normalize(new HubSettings { BoboHeadphones = "white" }).BoboHeadphones);

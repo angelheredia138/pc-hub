@@ -28,6 +28,52 @@ public interface IPcService
     /// <returns>The JPEG bytes, or null if there's none at that version.</returns>
     byte[]? GetClipThumbnail(string clipId, string? version);
 
+    /// <summary>Saves OBS's replay buffer now ("Bobo, clip that"); the usual clip flow follows.</summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes when OBS has started saving.</returns>
+    Task SaveClipAsync(CancellationToken cancellationToken);
+
+    /// <summary>Turns listening for "Bobo" on the PC's mic on or off.</summary>
+    /// <param name="enabled">Whether to listen.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes when the agent has it.</returns>
+    Task SetVoiceEnabledAsync(bool enabled, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Has the PC listen once more without the wake word, for the answer to Bobo's
+    /// question; the answer comes back as a voice event under <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">The id the answer comes back under.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes when the PC has started listening.</returns>
+    Task ListenForAnswerAsync(string id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Bobo says <paramref name="text"/> out loud on the PC.
+    /// </summary>
+    /// <param name="id">The moment it answers.</param>
+    /// <param name="text">What he says.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes when he started speaking.</returns>
+    Task SayAsync(string id, string text, CancellationToken cancellationToken);
+
+    /// <summary>Closes an app from the PC's allowlist (a site: the browser tab in front).</summary>
+    /// <param name="key">The allowlist key.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes once it was asked to close.</returns>
+    Task CloseAppAsync(string key, CancellationToken cancellationToken);
+
+    /// <summary>Closes the browser tab in front, if a browser is in front.</summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes once the tab was closed.</returns>
+    Task CloseBrowserTabAsync(CancellationToken cancellationToken);
+
+    /// <summary>Opens an app or site from the agent's allowlist.</summary>
+    /// <param name="key">The allowlist key, such as "valorant".</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes once it has been started.</returns>
+    Task OpenAppAsync(string key, CancellationToken cancellationToken);
+
     /// <summary>Stars or unstars a clip: GamingAutomation moves it into or out of its Starred folder.</summary>
     /// <param name="clipId">A <see cref="PcClip.Id"/>.</param>
     /// <param name="starred">True to star.</param>

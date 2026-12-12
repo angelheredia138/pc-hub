@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSettings } from "../../context/SettingsContext";
+import { BoboEmoteFace } from "./BoboEmote";
 import { hasFreshLevels, pcLevels } from "../../hooks/usePcLevels";
 import {
   BOP_REST,
@@ -11,6 +12,7 @@ import {
   bopVoice,
   bopTransform,
   easeBars,
+  emoteFor,
   eyePath,
   glancesIn,
   type BoboMood,
@@ -29,7 +31,18 @@ interface BoboProps {
    * when he's happy (a tap) or noticing something, not only in the music mood.
    */
   listening?: boolean;
+  /** A text just came from a heart contact: little hearts float up around him. */
+  hearts?: boolean;
 }
+
+/** Where each floating heart starts (in % of his box) and when, so they don't move as one. */
+const HEARTS = [
+  { left: -8, top: 55, delay: 0, size: 0.13 },
+  { left: 98, top: 45, delay: 0.7, size: 0.11 },
+  { left: 8, top: 10, delay: 1.4, size: 0.09 },
+  { left: 86, top: 5, delay: 2.1, size: 0.12 },
+  { left: 45, top: -20, delay: 2.8, size: 0.1 },
+];
 
 /** How many bands the equalizer shows, lowest first (the PC measures this many). */
 const EQ_BANDS = 8;
@@ -60,6 +73,9 @@ const BAR_FLOOR = 0.08;
 /** How far (SVG units) he looks up at a new toast. */
 const NOTICE_LOOK_UP = 12;
 
+/** Where he looks (SVG units) while thinking: up and off to one side. */
+const THINKING_LOOK: [number, number] = [14, -10];
+
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
@@ -79,6 +95,7 @@ export function Bobo({
   className = "",
   onTap,
   listening = false,
+  hearts = false,
 }: BoboProps) {
   const { settings } = useSettings();
   const phones = HEADPHONE_COLOURS[settings.boboHeadphones ?? "charcoal"] ?? HEADPHONE_COLOURS.charcoal;
@@ -88,6 +105,8 @@ export function Bobo({
   const [gaze, setGaze] = useState<[number, number]>([0, 0]);
   const glances = glancesIn(mood) && !prefersReducedMotion();
   const isSleepy = mood === "sleepy";
+  // A kaomoji face while he feels something; it doesn't blink.
+  const emote = emoteFor(mood, hearts);
 
   // Blinks every 2–6 s (slower when sleepy), now and then a double blink.
   useEffect(() => {
@@ -186,7 +205,9 @@ export function Bobo({
     };
   }, [grooving]);
 
-  const [gx, gy] = glances ? gaze : [0, 0];
+  // "bobo-listening" already means music is on (headphones), so being talked to has its own.
+  const moodClass = mood === "listening" ? "bobo-listening-voice" : `bobo-${mood}`;
+  const [gx, gy] = mood === "thinking" ? THINKING_LOOK : glances ? gaze : [0, 0];
   const lookUp = mood === "notice" ? -NOTICE_LOOK_UP : 0;
 
   return (
@@ -219,7 +240,7 @@ export function Bobo({
       </div>
       <div
         ref={root}
-        className={`bobo bobo-${mood} ${listening ? "bobo-listening" : ""} ${grooving ? "bobo-grooving" : ""} ${onTap ? "cursor-pointer" : ""}`}
+        className={`bobo ${moodClass} ${listening ? "bobo-listening" : ""} ${grooving ? "bobo-grooving" : ""} ${onTap ? "cursor-pointer" : ""}`}
         style={{ width: "100%", height: "100%" }}
         onClick={onTap}
         role={onTap ? "button" : "img"}
@@ -243,14 +264,19 @@ export function Bobo({
           </g>
           <g className="bobo-gaze" style={{ transform: `translate(${gx}px, ${gy + lookUp}px)` }}>
             <g className="bobo-face">
-              {(["left", "right"] as const).map((side) => (
+              {emote && <BoboEmoteFace emote={emote} />}
+              {!emote && (["left", "right"] as const).map((side) => (
                 <g key={side} className="bobo-eye" style={isBlinking ? { transform: "scaleY(0.08)" } : undefined}>
                   <path
                     className="bobo-lid"
                     d={eyePath(mood, side)}
                     // As a CSS property too, so a mood change morphs the outline.
                     style={{ d: `path("${eyePath(mood, side)}")` } as CSSProperties}
-                    fill="var(--color-accent-light)"
+                    // Hollow, like a 0: the outline drawn, not filled, as thick as his
+                    // emoticon eyes.
+                    fill="none"
+                    stroke="var(--color-accent-light)"
+                    strokeWidth={11}
                   />
                 </g>
               ))}
@@ -268,6 +294,23 @@ export function Bobo({
           )}
         </svg>
       </div>
+      {hearts &&
+        HEARTS.map((h, i) => (
+          <svg
+            key={i}
+            className="bobo-heart"
+            viewBox="0 0 24 22"
+            aria-hidden
+            style={{
+              left: `${h.left}%`,
+              top: `${h.top}%`,
+              width: size * h.size,
+              animationDelay: `${h.delay}s`,
+            }}
+          >
+            <path d="M12 21 C5 15 1 11 1 6.5 A5.5 5.5 0 0 1 12 4 A5.5 5.5 0 0 1 23 6.5 C23 11 19 15 12 21 Z" />
+          </svg>
+        ))}
     </div>
   );
 }

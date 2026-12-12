@@ -236,6 +236,129 @@ public class SoundOptions
     /// <summary>Looped while the phone rings.</summary>
     public string Ring { get; set; } = @"C:\Windows\Media\Ring06.wav";
 
+    /// <summary>Played once when Bobo hears his name and starts listening.</summary>
+    public string Listen { get; set; } = @"C:\Windows\Media\Speech On.wav";
+
     /// <summary>The longest the ring loops if the Pi never says the call stopped.</summary>
     public TimeSpan MaxRing { get; set; } = TimeSpan.FromSeconds(45);
+}
+
+/// <summary>
+/// Listening for "Bobo" on the mic (<c>Voice</c> in appsettings).
+/// </summary>
+public class VoiceOptions
+{
+    /// <summary>
+    /// The configuration section name.
+    /// </summary>
+    public const string SectionName = "Voice";
+
+    /// <summary>Bobo's spoken voice (Piper).</summary>
+    public SpeechOptions Speech { get; set; } = new();
+
+    /// <summary>
+    /// Part of the mic's name, such as "Fifine"; empty for Windows' default communications mic.
+    /// </summary>
+    public string Microphone { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Where <c>bobo.onnx</c>, <c>melspectrogram.onnx</c>, <c>embedding_model.onnx</c> and
+    /// the Whisper model live; empty for <c>%LOCALAPPDATA%\PcHubAgent\voice</c>.
+    /// </summary>
+    public string ModelFolder { get; set; } = string.Empty;
+
+    /// <summary>The Whisper model's file name in <see cref="ModelFolder"/>, or a full path.</summary>
+    public string WhisperModel { get; set; } = "ggml-base.en.bin";
+
+    /// <summary>The wake word's score (0–1) that counts as hearing "Bobo".</summary>
+    public float Threshold { get; set; } = 0.3f;
+
+    /// <summary>How much audio before the wake word is transcribed too, for "clip that, Bobo".</summary>
+    public TimeSpan Before { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>The longest a command may run after the wake word.</summary>
+    public TimeSpan MaxCommand { get; set; } = TimeSpan.FromSeconds(6);
+
+    /// <summary>How long to wait for a command to start after the wake word.</summary>
+    public TimeSpan WaitForSpeech { get; set; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>The quiet after speech that ends a command.</summary>
+    public TimeSpan EndSilence { get; set; } = TimeSpan.FromMilliseconds(800);
+
+    /// <summary>
+    /// How long the listening chime is heard by the mic; sound in that time may be the chime
+    /// itself, so it can't end a command early.
+    /// </summary>
+    public TimeSpan ChimeEcho { get; set; } = TimeSpan.FromMilliseconds(900);
+
+    /// <summary>Threads Whisper may use (it runs below normal priority).</summary>
+    public int WhisperThreads { get; set; } = 4;
+
+    /// <summary>
+    /// What "Bobo, open …" may start, by key: nothing else ever runs. Spoken text only picks
+    /// a key; the path and arguments come from here.
+    /// </summary>
+    public Dictionary<string, VoiceApp> Apps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>
+/// Bobo's spoken voice: Piper (<c>piper.exe</c>) and one of its voices.
+/// </summary>
+public class SpeechOptions
+{
+    /// <summary>Whether Bobo talks at all.</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Piper's <c>piper.exe</c>; the installer puts it in <c>%LOCALAPPDATA%\PcHubAgent\piper</c>.</summary>
+    public string PiperPath { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PcHubAgent", "piper", "piper.exe");
+
+    /// <summary>The voice (<c>.onnx</c>, its <c>.onnx.json</c> beside it).</summary>
+    public string ModelPath { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PcHubAgent", "piper", "en_US-ryan-medium.onnx");
+
+    /// <summary>Speed: below 1 is faster (0.85 ≈ 15% faster).</summary>
+    public double LengthScale { get; set; } = 0.85;
+
+    /// <summary>Spotify's volume while he talks, in percent of what it was (100: leave it).</summary>
+    public int DuckTo { get; set; } = 30;
+}
+
+/// <summary>
+/// One allowlisted app or site.
+/// </summary>
+public class VoiceApp
+{
+    /// <summary>How Bobo says it ("Valorant"); the key when empty.</summary>
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>Other ways of saying it, such as "val" or "the browser".</summary>
+    public List<string> Aliases { get; set; } = new();
+
+    /// <summary>A program to start; empty for a site.</summary>
+    public string Path { get; set; } = string.Empty;
+
+    /// <summary>The program's arguments.</summary>
+    public string Arguments { get; set; } = string.Empty;
+
+    /// <summary>A web address to open in the default browser, for a site.</summary>
+    public string Url { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The process names "close …" ends, without ".exe", comma-separated ("cs2",
+    /// "VALORANT-Win64-Shipping, VALORANT"). Empty: the program in <see cref="Path"/>.
+    /// </summary>
+    public string Process { get; set; } = string.Empty;
+
+    /// <summary>
+    /// A Riot game ("valorant"): after starting the Riot Client, press Play in it, so the
+    /// game starts without a click.
+    /// </summary>
+    public string RiotProduct { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Processes closed along with it (its launcher: "RiotClientServices, Riot Client"),
+    /// comma-separated. They don't count as it being open.
+    /// </summary>
+    public string AlsoClose { get; set; } = string.Empty;
 }

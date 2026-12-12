@@ -4,6 +4,7 @@ using PcHubAgent.Models;
 using PcHubAgent.Pc;
 using PcHubAgent.Rpc;
 using PcHubAgent.State;
+using PcHubAgent.Voice;
 
 namespace PcHubAgent;
 
@@ -30,6 +31,7 @@ public class AgentCommandHandler
     private readonly AgentSnapshot Snapshot;
     private readonly PcCommandHandler Pc;
     private readonly ClipCommandHandler Clips;
+    private readonly VoiceCommandHandler Voice;
     private readonly ILogger<AgentCommandHandler> Logger;
 
     /// <summary>
@@ -40,6 +42,7 @@ public class AgentCommandHandler
     /// <param name="snapshot">The whole agent's state, for <c>getState</c>.</param>
     /// <param name="pc">The handler for the PC's own commands.</param>
     /// <param name="clips">The handler for GamingAutomation's clip commands.</param>
+    /// <param name="voice">The handler for Bobo's voice and app commands.</param>
     /// <param name="logger">The logger instance.</param>
     public AgentCommandHandler(
         DiscordSessionService session,
@@ -47,6 +50,7 @@ public class AgentCommandHandler
         AgentSnapshot snapshot,
         PcCommandHandler pc,
         ClipCommandHandler clips,
+        VoiceCommandHandler voice,
         ILogger<AgentCommandHandler> logger)
     {
         Session = session;
@@ -54,6 +58,7 @@ public class AgentCommandHandler
         Snapshot = snapshot;
         Pc = pc;
         Clips = clips;
+        Voice = voice;
         Logger = logger;
     }
 
@@ -118,6 +123,11 @@ public class AgentCommandHandler
         if (ClipCommandHandler.Handles(command.Cmd))
         {
             return await Clips.HandleAsync(command, cancellationToken);
+        }
+
+        if (VoiceCommandHandler.Handles(command.Cmd))
+        {
+            return Voice.Handle(command);
         }
 
         var validation = Validate(command);

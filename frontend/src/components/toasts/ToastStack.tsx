@@ -3,11 +3,11 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 /**
- * Every popup on the hub (clips, phone texts, Discord messages) sits in one stack at the
+ * Every popup on the hub (Bobo's answers, clips, phone texts, Discord messages) sits in one stack at the
  * top centre of the screen and looks the same ({@link ToastCard}). Each kind keeps its own
  * logic and draws into its own slot of the stack, in this order from the top.
  */
-const SLOTS = ["clips", "phone", "discord"] as const;
+const SLOTS = ["bobo", "clips", "phone", "discord"] as const;
 
 /** Which part of the stack a kind of toast draws into. */
 export type ToastSlotName = (typeof SLOTS)[number];

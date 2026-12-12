@@ -382,6 +382,13 @@ public sealed class DiscordAgentLink : IDiscordAgentLink, IAgentCommandSender
                         return;
                     }
 
+                    // Talking to Bobo: acted on by the voice runner, not stored.
+                    if (type == AgentProtocol.BoboVoiceType)
+                    {
+                        Owner.Store.ReceiveBoboVoice(root.Deserialize<BoboVoiceEvent>(AgentProtocol.JsonOptions));
+                        return;
+                    }
+
                     AgentMessage? message = type switch
                     {
                         AgentProtocol.SnapshotType => root.Deserialize<SnapshotMessage>(AgentProtocol.JsonOptions),
@@ -398,6 +405,7 @@ public sealed class DiscordAgentLink : IDiscordAgentLink, IAgentCommandSender
                         AgentProtocol.MediaStateType => root.Deserialize<MediaStateEvent>(AgentProtocol.JsonOptions),
                         AgentProtocol.DisplayStateType => root.Deserialize<DisplayStateEvent>(AgentProtocol.JsonOptions),
                         AgentProtocol.ClipsStateType => root.Deserialize<ClipsStateEvent>(AgentProtocol.JsonOptions),
+                        AgentProtocol.BoboStateType => root.Deserialize<BoboStateEvent>(AgentProtocol.JsonOptions),
                         _ => null
                     };
 

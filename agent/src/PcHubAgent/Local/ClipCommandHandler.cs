@@ -36,6 +36,19 @@ public sealed class ClipCommandHandler
     /// <returns>The response.</returns>
     public async Task<ResponseMessage> HandleAsync(AgentCommand command, CancellationToken cancellationToken)
     {
+        if (command.Cmd == AgentCommandNames.ClipsSave)
+        {
+            // "Bobo, clip that": OBS saves the replay; GamingAutomation's usual flow follows.
+            var saveError = await Clips.SendAsync("save", string.Empty, null, cancellationToken);
+            if (saveError != null)
+            {
+                Logger.LogInformation("clips.save refused: {Error}", saveError);
+                return Fail(command, AgentErrorCodes.ClipsUnavailable, saveError);
+            }
+
+            return new ResponseMessage(command.Id, true);
+        }
+
         if (string.IsNullOrWhiteSpace(command.ClipId))
         {
             return Fail(command, AgentErrorCodes.BadRequest, $"{command.Cmd} requires a clipId.");

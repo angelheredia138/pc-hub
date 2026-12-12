@@ -54,6 +54,13 @@ public interface IPhoneNotificationHub
     /// <param name="percentage">The level in percent; null when no phone is connected.</param>
     void SetBattery(int? percentage);
 
+    /// <summary>The phone's battery level, or null when unknown or not heard lately.</summary>
+    int? Battery { get; }
+
+    /// <summary>The texts the hub showed that are still unread on the phone (last 24 h), oldest first.</summary>
+    /// <returns>A copy of the list.</returns>
+    IReadOnlyList<MissedText> MissedTexts();
+
     /// <summary>
     /// Starts receiving events, beginning with the current missed texts, then the call
     /// ringing now if there is one, then the battery level (null when unknown). Dispose

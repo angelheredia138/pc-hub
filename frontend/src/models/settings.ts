@@ -30,6 +30,12 @@ export interface HubSettings {
   ambientMinutes: number;
   /** Whether the PC dings for a text and rings for a call. */
   pcSounds: boolean;
+  /** Whether the PC listens for "Bobo" on its mic. Missing from a Pi that predates it: on. */
+  boboVoice?: boolean;
+  /** Whether Bobo answers out loud on the PC (default on). */
+  boboTalks?: boolean;
+  /** Senders whose texts make hearts float around Bobo. Kept on the Pi only. */
+  heartContacts?: string[];
 }
 
 /** One contact photo on the Pi. */

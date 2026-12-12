@@ -71,6 +71,12 @@ public static class AgentProtocol
     /// <summary>Message type for <see cref="AudioLevelsEvent"/>.</summary>
     public const string AudioLevelsType = "audio.levels";
 
+    /// <summary>Message type for <see cref="BoboStateEvent"/>.</summary>
+    public const string BoboStateType = "bobo.state";
+
+    /// <summary>Message type for <see cref="BoboVoiceEvent"/>.</summary>
+    public const string BoboVoiceType = "bobo.voice";
+
     /// <summary>How many recent clips the state keeps, newest first.</summary>
     public const int MaxClips = 20;
 
@@ -140,6 +146,9 @@ public static class AgentErrorCodes
     /// <summary>Another RPC application holds the voice-settings lock.</summary>
     public const string VoiceSettingsLocked = "VOICE_SETTINGS_LOCKED";
 
+    /// <summary>Bobo can't speak: Piper or its voice is missing, or speech is off.</summary>
+    public const string SpeechUnavailable = "SPEECH_UNAVAILABLE";
+
     /// <summary>The command was malformed.</summary>
     public const string BadRequest = "BAD_REQUEST";
 
@@ -179,6 +188,7 @@ public static class AgentErrorCodes
 /// <param name="SessionId">For the <c>audio.setSession*</c> commands: an <see cref="AudioSessionDto.Id"/>.</param>
 /// <param name="Mode">For <c>display.setMode</c>: one of <see cref="DisplayModes"/>; for <c>sound.play</c>, one of <see cref="SoundNames"/>.</param>
 /// <param name="ClipId">For the <c>clips.*</c> commands: a <see cref="ClipDto.Id"/>.</param>
+/// <param name="Text">For <c>voice.say</c>: what Bobo says.</param>
 public sealed record AgentCommand(
     string Id,
     string Cmd,
@@ -189,7 +199,8 @@ public sealed record AgentCommand(
     string? DeviceId = null,
     string? SessionId = null,
     string? Mode = null,
-    string? ClipId = null);
+    string? ClipId = null,
+    string? Text = null);
 
 /// <summary>
 /// The command names on <see cref="AgentCommand.Cmd"/>.
@@ -284,6 +295,35 @@ public static class AgentCommandNames
 
     /// <summary>Listens for a clip's name again, then renames it.</summary>
     public const string ClipsRetryName = "clips.retryName";
+
+    /// <summary>Saves OBS's replay buffer now ("Bobo, clip that"); GamingAutomation's usual clip flow follows.</summary>
+    public const string ClipsSave = "clips.save";
+
+    /// <summary>Turns listening for "Bobo" on or off (<see cref="AgentCommand.Value"/>); off closes the mic.</summary>
+    public const string VoiceSetEnabled = "voice.setEnabled";
+
+    /// <summary>
+    /// Listens once more without the wake word, for the answer to Bobo's question ("Are you
+    /// sure?"): <see cref="AgentCommand.Mode"/> is the id the answer comes back under, as a
+    /// <c>bobo.voice</c> heard (all of what was said) or missed.
+    /// </summary>
+    public const string VoiceListen = "voice.listen";
+
+    /// <summary>Bobo says <see cref="AgentCommand.Text"/> out loud on the PC; <see cref="AgentCommand.Mode"/> is the moment's id.</summary>
+    public const string VoiceSay = "voice.say";
+
+    /// <summary>Opens an app or site from the agent's allowlist: <see cref="AgentCommand.Mode"/> is its key.</summary>
+    public const string AppsOpen = "apps.open";
+
+    /// <summary>
+    /// Closes an app from the agent's allowlist (<see cref="AgentCommand.Mode"/> is its key):
+    /// its windows are asked to close, and what's left after a few seconds is ended. A site
+    /// closes the browser tab in front instead.
+    /// </summary>
+    public const string AppsClose = "apps.close";
+
+    /// <summary>Closes the browser tab in front (Ctrl+W), only when a browser is the window in front.</summary>
+    public const string BrowserCloseTab = "browser.closeTab";
 }
 
 /// <summary>
@@ -296,6 +336,9 @@ public static class SoundNames
 
     /// <summary>The phone is ringing: a ringtone on a loop until <c>sound.stop</c>.</summary>
     public const string Ring = "ring";
+
+    /// <summary>Bobo heard his name and is listening. Played by the agent itself, not sent by the Pi.</summary>
+    public const string Listen = "listen";
 }
 
 /// <summary>
@@ -598,6 +641,42 @@ public sealed record ClipsStateEvent(long Seq, ClipsStateDto? Clips) : AgentEven
 /// </summary>
 public sealed record AudioLevelsEvent(long Seq, int[] Levels) : AgentEvent(AgentProtocol.AudioLevelsType, Seq);
 
+/// <summary>Listening for "Bobo" was turned on or off, or the allowlist changed.</summary>
+/// <param name="Seq">Sequence number.</param>
+/// <param name="Bobo">The whole voice section.</param>
+public sealed record BoboStateEvent(long Seq, BoboStateDto? Bobo) : AgentEvent(AgentProtocol.BoboStateType, Seq);
+
+/// <summary>
+/// One moment of talking to Bobo: he heard his name (<see cref="BoboPhases.Listening"/>),
+/// is working out what was said (<see cref="BoboPhases.Thinking"/>), heard a command
+/// (<see cref="BoboPhases.Heard"/>, with <paramref name="Text"/>), or it came to nothing
+/// (<see cref="BoboPhases.Missed"/>). Passed straight on like the levels: no sequence (0),
+/// never stored.
+/// </summary>
+/// <param name="Seq">Always 0.</param>
+/// <param name="Phase">One of <see cref="BoboPhases"/>.</param>
+/// <param name="Id">The same for every phase of one wake.</param>
+/// <param name="Text">With <see cref="BoboPhases.Heard"/>: the command, Bobo's name taken out.</param>
+public sealed record BoboVoiceEvent(long Seq, string Phase, string Id, string? Text = null) : AgentEvent(AgentProtocol.BoboVoiceType, Seq);
+
+/// <summary>
+/// The values of <see cref="BoboVoiceEvent.Phase"/>.
+/// </summary>
+public static class BoboPhases
+{
+    /// <summary>The wake word fired: the chime played and the mic is taking the command.</summary>
+    public const string Listening = "listening";
+
+    /// <summary>Whisper is writing down what was said.</summary>
+    public const string Thinking = "thinking";
+
+    /// <summary>A command was heard.</summary>
+    public const string Heard = "heard";
+
+    /// <summary>Nothing came of it: no "Bobo" in what was said, or nothing said.</summary>
+    public const string Missed = "missed";
+}
+
 /// <summary>What's playing on the PC changed.</summary>
 /// <param name="Seq">Sequence number.</param>
 /// <param name="Media">The session shown; null when no app has one.</param>
@@ -610,7 +689,46 @@ public sealed record MediaStateEvent(long Seq, MediaStateDto? Media) : AgentEven
 /// <param name="Media">What's playing; null when nothing has a media session.</param>
 /// <param name="Display">The second monitor; null when none is configured, or from agents that predate it.</param>
 /// <param name="Clips">GamingAutomation's recent clips; null from agents that predate it.</param>
-public sealed record PcStateDto(AudioStateDto? Audio, MediaStateDto? Media, DisplayStateDto? Display = null, ClipsStateDto? Clips = null);
+/// <param name="Bobo">Listening for "Bobo"; null from agents that predate it.</param>
+public sealed record PcStateDto(AudioStateDto? Audio, MediaStateDto? Media, DisplayStateDto? Display = null, ClipsStateDto? Clips = null, BoboStateDto? Bobo = null);
+
+/// <summary>
+/// Listening for "Bobo" on the PC's mic.
+/// </summary>
+/// <param name="Enabled">Whether it's turned on (the hub's setting).</param>
+/// <param name="Listening">Whether the mic is open and the wake word running.</param>
+/// <param name="Problem">Why it isn't listening although enabled (no mic, a model missing); null otherwise.</param>
+/// <param name="Apps">What "open …" can start: the agent's allowlist, keys and labels only.</param>
+public sealed record BoboStateDto(bool Enabled, bool Listening, string? Problem, IReadOnlyList<BoboAppDto> Apps)
+{
+    /// <inheritdoc />
+    public bool Equals(BoboStateDto? other)
+    {
+        return other is not null && Enabled == other.Enabled && Listening == other.Listening
+            && Problem == other.Problem && Apps.SequenceEqual(other.Apps);
+    }
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(Enabled, Listening, Problem, Apps.Count);
+}
+
+/// <summary>
+/// One allowlisted app or site.
+/// </summary>
+/// <param name="Key">What the Pi sends back to open it, such as "valorant".</param>
+/// <param name="Label">How Bobo says it, such as "Valorant".</param>
+/// <param name="Aliases">Other ways of saying it, such as "val".</param>
+public sealed record BoboAppDto(string Key, string Label, IReadOnlyList<string> Aliases)
+{
+    /// <inheritdoc />
+    public bool Equals(BoboAppDto? other)
+    {
+        return other is not null && Key == other.Key && Label == other.Label && Aliases.SequenceEqual(other.Aliases);
+    }
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(Key, Label);
+}
 
 /// <summary>
 /// The second monitor, the one "Main only" detaches.

@@ -52,6 +52,27 @@ public sealed record HubSettings
     /// </summary>
     public bool PcSounds { get; init; } = true;
 
+    /// <summary>
+    /// Whether the PC listens for "Bobo" on its mic (voice commands). On unless turned off;
+    /// a settings file from before voice has no value: on.
+    /// </summary>
+    public bool BoboVoice { get; init; } = true;
+
+    /// <summary>
+    /// Whether Bobo answers out loud on the PC (questions, problems, "didn't catch that");
+    /// off: every answer is a caption, as before he could talk.
+    /// </summary>
+    public bool BoboTalks { get; init; } = true;
+
+    /// <summary>
+    /// Senders whose texts make little hearts float around Bobo. Kept only in the Pi's
+    /// settings file, never in the repo. At most <see cref="MaxHeartContacts"/>.
+    /// </summary>
+    public List<string> HeartContacts { get; init; } = [];
+
+    /// <summary>How many heart contacts are kept.</summary>
+    public const int MaxHeartContacts = 5;
+
     /// <summary>The ambient delay when nothing has been chosen.</summary>
     public const int DefaultAmbientMinutes = 2;
 

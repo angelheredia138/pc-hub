@@ -47,6 +47,7 @@ export const DEFAULT_SETTINGS: HubSettings = {
   tiles: (["music", "discord", "audio", "display", "clips", "power"] as TileId[]).map((id) => ({ id, visible: true })),
   ambientMinutes: 2,
   pcSounds: true,
+  boboVoice: true,
 };
 
 /** The ambient delays offered in Settings, in minutes; 0 is off. */

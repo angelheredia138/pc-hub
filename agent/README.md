@@ -292,6 +292,111 @@ unmute by hand meanwhile, nothing is sent at the end. The hold also ends when th
 connection that started it closes (a crash included) or after 20 s, so a lost client
 can't leave you muted.
 
+## Voice: talking to Bobo
+
+The agent listens on the PC's mic for "Bobo" (`Voice/`). Everything runs on the PC's CPU,
+and nothing is recorded or sent anywhere but the Pi:
+
+1. **Wake word.** `MicCapture` reads the mic at 16 kHz. `WakeWordDetector` runs the
+   openWakeWord pipeline in ONNX Runtime: mel spectrogram, then embedding, then the
+   trained `bobo.onnx`. It scores every 80 ms. Above `Threshold`, the agent plays the
+   listen chime at once and tells the Pi (`bobo.voice` "listening"). One "Bobo" scores
+   high for several frames, so a new wake needs the score to have dropped below the line
+   first; a second command can follow as soon as the first is written down.
+2. **The command.** `SpeechEndpoint` waits for you to stop talking: 800 ms of quiet,
+   nothing said within 3 s, or 6 s at most. A desk mic hears the chime, so sound while it
+   plays (`ChimeEcho`) can't start that 800 ms on its own: you can wait for the chime
+   before talking.
+3. **Transcribing.** Whisper (`ggml-base.en.bin`, about 1 s on the CPU) transcribes the
+   wake, the command, and the 5 s before the wake (never reaching back into the previous
+   command). So "clip that, Bobo" works too.
+4. **The command text.** `BoboPhrase` cuts the command out from around the name. With no
+   command (just the name, or no name at all), the Pi shows "Didn't catch that".
+5. **Doing it.** The Pi gets the command text (`bobo.voice` "heard"), works out what it
+   means, carries it out, and shows Bobo's answer on the hub.
+
+While GamingAutomation is naming a clip, the agent ignores the wake word, so the
+clip's name isn't taken as a command.
+
+**Models**, in `%LOCALAPPDATA%\PcHubAgent\voice` (kept out of git):
+- `bobo.onnx`, `melspectrogram.onnx` and `embedding_model.onnx`;
+- `ggml-base.en.bin`, which the installer copies from GamingAutomation if it's missing.
+
+Put them there with `install-agent.ps1 -VoiceModels <folder>`. If any is missing, the
+agent still runs, with listening off; Settings on the hub says why.
+
+**Settings › Theme › Listen for "Bobo"** on the hub turns listening on or off. The Pi sends
+`voice.setEnabled`, and off closes the mic.
+
+**Options** (`Voice` in `appsettings.Local.json`, all optional):
+
+| Option | Default | |
+| --- | --- | --- |
+| `Microphone` | the default communications mic | part of a mic's name, such as `Fifine` |
+| `Threshold` | `0.3` | wake score, 0–1; lower wakes more easily |
+| `ModelFolder` | `%LOCALAPPDATA%\PcHubAgent\voice` | |
+| `WhisperThreads` | `4` | |
+| `ChimeEcho` | `00:00:00.900` | how long the mic hears the chime |
+| `Apps` | none | what "Bobo, open …" may start (below) |
+
+"Open" only starts what's listed, by key. `Aliases` are other ways of saying it. Each
+entry gives a `Path` (with optional `Arguments`) or a `Url`. "Close …" ends the
+entry's `Process` names (comma-separated, no ".exe"), or else the program in `Path`; a
+site with neither closes the browser tab in front. "Close this tab" presses Ctrl+W only
+when a browser is the window in front:
+
+A Riot game can set `RiotProduct` (e.g. `"valorant"`): after starting the Riot Client,
+the agent presses Play through the client's local API (its lockfile in
+`%LOCALAPPDATA%\Riot Games\Riot Client\Config`), retrying for up to 90 s, so the game
+starts without a click.
+
+```json
+{
+  "Voice": {
+    "Apps": {
+      "valorant": {
+        "Label": "Valorant",
+        "Aliases": ["val"],
+        "Path": "C:\\Riot Games\\Riot Client\\RiotClientServices.exe",
+        "Arguments": "--launch-product=valorant --launch-patchline=live",
+        "Process": "VALORANT-Win64-Shipping, VALORANT"
+      },
+      "deadlock": { "Label": "Deadlock", "Url": "steam://rungameid/1422450", "Process": "deadlock" },
+      "youtube": { "Label": "YouTube", "Url": "https://www.youtube.com" }
+    }
+  }
+}
+```
+
+**What Bobo understands.** The Pi does this in `VoiceIntentParser` by keywords, not
+grammar: it finds the action word anywhere in the sentence (each action has a list of
+ways to say it: "max", "crank", "kill the music"…), then reads the details from the rest.
+Its tests list the phrasings:
+- pause, play, skip and go back on Spotify. "Play" only ever means music;
+- volume: up, down, to a level, max, half, all the way down, and "what's the volume".
+  Plain "volume" is always the PC's. Spotify's only when you say "song", "Spotify",
+  "music" or "track". Amounts are used as said ("by 20", "to 40"); a bare up or down is
+  10;
+- mute or unmute the PC ("mute the PC", "mute the sound");
+- switch the PC's output ("switch to headphones", "use the speakers"), matched loosely
+  against the outputs' labels and names;
+- mute, unmute, deafen and undeafen on Discord, and "is Discord OK";
+- what's playing, the time, the date;
+- "clip that", which saves OBS's replay buffer through GamingAutomation;
+- clips today, phone battery, texts from someone or any texts;
+- the second monitor on or off, and locking the PC;
+- open an allowlisted app.
+
+Shut down, restart and goodnight are understood but never done by voice. Every command,
+what it was understood as and the answer are kept on the Pi only, in
+`voice-history.jsonl` in its data folder (the newest 500), to find phrasings to add.
+
+**Checking it without the hub** (from `%LOCALAPPDATA%\PcHubAgent\bin`):
+- `PcHubAgent.exe --hear-bobo [seconds] [--threshold 0.3] [--mic name] | Out-Host`
+  prints wake scores live from the mic, and the CPU used.
+- `PcHubAgent.exe --hear-bobo --wav file.wav | Out-Host` scores a 16 kHz mono wav and
+  prints what Whisper hears in it and the command Bobo would take.
+
 ## Diagnosing
 
 Set `"Discord": { "LogRawEvents": true }` in `appsettings.Local.json` and rerun the
@@ -311,6 +416,7 @@ To see what Discord reports about one channel, run
 | Grant | `%LOCALAPPDATA%\PcHubAgent\token.dat`, encrypted with DPAPI (this Windows user only) |
 | Re-authorize | `%LOCALAPPDATA%\PcHubAgent\bin\PcHubAgent.exe --authorize \| Out-Host`. The running agent picks the new grant up within 10 s |
 | Outputs | `%LOCALAPPDATA%\PcHubAgent\bin\PcHubAgent.exe --list-outputs \| Out-Host` |
+| Wake word | `%LOCALAPPDATA%\PcHubAgent\bin\PcHubAgent.exe --hear-bobo 60 \| Out-Host` (see Voice) |
 | Run from source | `dotnet run --project agent/src/PcHubAgent` (Debug builds keep a console window) |
 | Tests | `dotnet test agent` |
 
@@ -331,14 +437,20 @@ and duplicated in `backend/src/PcHub.Infrastructure/Discord/AgentProtocol.cs`.
   `audio.setMute` (`value`), `audio.setOutput` (`deviceId`), `audio.getSessions` (the
   response carries `sessions`), `audio.setSessionVolume` and `audio.setSessionMute`
   (`sessionId`), `media.playPause`, `media.next`, `media.previous`, `power.lock`,
-  `power.restart`, `power.shutdown`, and `display.setMode` (`mode`: `both` or `mainOnly`).
+  `power.restart`, `power.shutdown`, `display.setMode` (`mode`: `both` or `mainOnly`),
+  `clips.save` (OBS's replay buffer, for "clip that"), `voice.setEnabled` (`value`), and
+  `apps.open` (`mode`: an allowlist key).
 - **Agent → Pi**, each message has a `type`:
   - `response`: `{id, ok, error?: {code, message, rpcCode?, discordState?}, snapshot?, sessions?}`
   - `snapshot`: always sent first on every connection. Carries `instanceId` and `seq`.
   - Events, each with a `seq`: `agentStatus`, `voiceSettings`, `connectionState`
     (transitions only), `callState`, `speaking`, `incomingCall`, `incomingCallEnded`,
     `ongoingCalls` and `notification`; and for the PC, `audio.state`, `media.state` and
-    `display.state`, each carrying its whole section. The snapshot's `pc` holds them.
+    `display.state`, `clips.state` and `bobo.state`, each carrying its whole section. The
+    snapshot's `pc` holds them.
+  - `bobo.voice` (`phase`: `listening`, `thinking`, `heard` with `text`, or `missed`; and
+    an `id` shared by one moment) goes straight to the Pi's voice runner, like the music
+    levels (`audio.levels`): `seq` 0, never stored.
   - `incomingCall` carries `channelType` and `channelName` once the agent has read the
     channel. It's sent again with them, so a group ring can name the group.
   - `ongoingCalls` is always the full list of calls going on without the user.

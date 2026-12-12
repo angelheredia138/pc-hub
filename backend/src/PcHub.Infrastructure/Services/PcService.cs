@@ -90,6 +90,51 @@ public class PcService : IPcService
     public byte[]? GetClipThumbnail(string clipId, string? version) => Store.GetClipThumbnail(clipId, version);
 
     /// <inheritdoc />
+    public Task SaveClipAsync(CancellationToken cancellationToken) =>
+        ExecuteAsync(new AgentCommand(string.Empty, AgentCommandNames.ClipsSave), cancellationToken);
+
+    /// <inheritdoc />
+    public Task SetVoiceEnabledAsync(bool enabled, CancellationToken cancellationToken) =>
+        ExecuteAsync(new AgentCommand(string.Empty, AgentCommandNames.VoiceSetEnabled, Value: enabled), cancellationToken);
+
+    /// <inheritdoc />
+    public Task ListenForAnswerAsync(string id, CancellationToken cancellationToken)
+    {
+        RequireId(id, "id");
+        return ExecuteAsync(new AgentCommand(string.Empty, AgentCommandNames.VoiceListen, Mode: id), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task SayAsync(string id, string text, CancellationToken cancellationToken)
+    {
+        RequireId(id, "id");
+        if (string.IsNullOrWhiteSpace(text) || text.Length > 500)
+        {
+            throw new ArgumentException("Say needs 1–500 characters.", nameof(text));
+        }
+
+        return ExecuteAsync(new AgentCommand(string.Empty, AgentCommandNames.VoiceSay, Mode: id, Text: text), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task CloseAppAsync(string key, CancellationToken cancellationToken)
+    {
+        RequireId(key, "key");
+        return ExecuteAsync(new AgentCommand(string.Empty, AgentCommandNames.AppsClose, Mode: key), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task CloseBrowserTabAsync(CancellationToken cancellationToken) =>
+        ExecuteAsync(new AgentCommand(string.Empty, AgentCommandNames.BrowserCloseTab), cancellationToken);
+
+    /// <inheritdoc />
+    public Task OpenAppAsync(string key, CancellationToken cancellationToken)
+    {
+        RequireId(key, "key");
+        return ExecuteAsync(new AgentCommand(string.Empty, AgentCommandNames.AppsOpen, Mode: key), cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task StarClipAsync(string clipId, bool starred, CancellationToken cancellationToken)
     {
         RequireId(clipId, "clipId");

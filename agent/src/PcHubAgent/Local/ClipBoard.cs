@@ -71,6 +71,21 @@ public sealed class ClipBoard
     }
 
     /// <summary>
+    /// Whether clip naming is busy with any clip (listening for, hearing or transcribing
+    /// a name). Bobo doesn't listen meanwhile, so a name is never taken for a command.
+    /// </summary>
+    public bool IsNaming
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return Clips.Values.Any(c => c.Naming != null);
+            }
+        }
+    }
+
+    /// <summary>
     /// GamingAutomation connected and sent its newest clips: they replace the list.
     /// </summary>
     /// <param name="clips">Its clips.</param>

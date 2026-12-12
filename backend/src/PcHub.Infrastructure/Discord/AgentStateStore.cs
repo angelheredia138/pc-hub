@@ -69,6 +69,7 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream, IPcLevelsStr
     private Dictionary<string, (byte[] Bytes, string Version)> Thumbnails = new();
     private DateTimeOffset? WakeSentAt;
     private readonly PcOptions PcSettings;
+    private PcBoboMoment? BoboMoment;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgentStateStore"/> class.
@@ -205,7 +206,7 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream, IPcLevelsStr
                     LastSeq = evt.Seq;
                     State = Fold(State, evt);
 
-                    var isPc = evt is AudioStateEvent or MediaStateEvent or DisplayStateEvent or ClipsStateEvent;
+                    var isPc = evt is AudioStateEvent or MediaStateEvent or DisplayStateEvent or ClipsStateEvent or BoboStateEvent;
                     if (evt is MediaStateEvent media)
                     {
                         UpdateArtworkLocked(media.Media);
@@ -353,6 +354,109 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream, IPcLevelsStr
         }
 
         return subscription;
+    }
+
+    /// <summary>
+    /// Raised (on the link's thread) for each moment of talking to Bobo the agent reports:
+    /// the voice command runner acts on them.
+    /// </summary>
+    public event Action<BoboVoiceEvent>? BoboVoiceReceived;
+
+    /// <summary>
+    /// Passes on a moment of talking to Bobo. Not state: it isn't stored or sequenced.
+    /// </summary>
+    /// <param name="voice">The moment; ignored when null.</param>
+    public void ReceiveBoboVoice(BoboVoiceEvent? voice)
+    {
+        if (voice != null)
+        {
+            BoboVoiceReceived?.Invoke(voice);
+        }
+    }
+
+    /// <summary>
+    /// Sets (or clears, with null) what Bobo is doing with the latest thing said to him,
+    /// and pushes it to the screens.
+    /// </summary>
+    /// <param name="moment">The moment.</param>
+    public void SetBoboMoment(PcBoboMoment? moment)
+    {
+        lock (Gate)
+        {
+            BoboMoment = moment;
+            PublishLocked(discord: false, pc: true);
+        }
+    }
+
+    /// <summary>
+    /// Clears the moment only if it's still <paramref name="moment"/>, not a newer one.
+    /// </summary>
+    /// <param name="moment">The moment that has run its time.</param>
+    public void ClearBoboMoment(PcBoboMoment moment)
+    {
+        lock (Gate)
+        {
+            if (ReferenceEquals(BoboMoment, moment))
+            {
+                BoboMoment = null;
+                PublishLocked(discord: false, pc: true);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The current moment's id, or null; for clearing only the moment that's still showing.
+    /// </summary>
+    public string? BoboMomentId
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return BoboMoment?.Id;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The agent's voice section as last received: whether it's listening, and its app
+    /// allowlist. Null before an agent that can listen has connected.
+    /// </summary>
+    public BoboStateDto? BoboState
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return State?.Pc?.Bobo;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether the agent is connected and its state is in sync, so commands can reach it.
+    /// </summary>
+    public bool IsLive
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return Link == DiscordAgentLinkState.Connected && Synced;
+            }
+        }
+    }
+
+    /// <summary>The PC's clips as last received; null without them.</summary>
+    public ClipsStateDto? ClipsState
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return State?.Pc?.Clips;
+            }
+        }
     }
 
     /// <summary>
@@ -519,6 +623,13 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream, IPcLevelsStr
                         : null
                 }).ToList()
             },
+            Bobo = State?.Pc?.Bobo is not { } bobo ? null : new PcBobo
+            {
+                IsEnabled = bobo.Enabled,
+                IsListening = live && bobo.Listening,
+                Problem = bobo.Problem,
+                Moment = live ? BoboMoment : null
+            },
             Media = media == null ? null : new PcMedia
             {
                 AppName = media.AppName,
@@ -560,6 +671,7 @@ public class AgentStateStore : IDiscordStateStream, IPcStateStream, IPcLevelsStr
             MediaStateEvent media => state with { Pc = (state.Pc ?? new PcStateDto(null, null)) with { Media = media.Media } },
             DisplayStateEvent display => state with { Pc = (state.Pc ?? new PcStateDto(null, null)) with { Display = display.Display } },
             ClipsStateEvent clips => state with { Pc = (state.Pc ?? new PcStateDto(null, null)) with { Clips = clips.Clips } },
+            BoboStateEvent bobo => state with { Pc = (state.Pc ?? new PcStateDto(null, null)) with { Bobo = bobo.Bobo } },
             NotificationEvent notification => state with
             {
                 Notifications = new[] { notification.Notification }

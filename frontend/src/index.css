@@ -296,6 +296,20 @@ textarea {
   transform: scale(1.14);
 }
 
+/* Talked to: he leans in, all ears, with a slow pulse while he listens. */
+.bobo-listening-voice .bobo-face,
+.bobo-thinking .bobo-face {
+  transform: scale(1.1);
+}
+
+.bobo-listening-voice {
+  animation: bobo-pulse 1.2s ease-in-out infinite;
+}
+
+.bobo-thinking {
+  animation: bobo-ponder 1.6s ease-in-out infinite;
+}
+
 .bobo-alert {
   animation: bobo-shake 450ms ease-in-out infinite;
 }
@@ -313,11 +327,78 @@ textarea {
   will-change: transform;
 }
 
+/* Confused: his @ @ eyes spin on the spot. */
+.bobo-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bobo-spin 1.4s linear infinite;
+}
+
+@keyframes bobo-spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* Worried (he couldn't do it): the face a little smaller, with a small nervous shiver. */
+.bobo-worried .bobo-face {
+  transform: scale(0.92);
+}
+
+.bobo-worried {
+  animation: bobo-shiver 0.5s ease-in-out 3;
+}
+
+@keyframes bobo-shiver {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
 .bobo-sleepy {
   animation: bobo-breathe 4.5s ease-in-out infinite;
 }
 
 /* The headphones slip on while music plays, and off again; they stay on through a tap. */
+/* Hearts for a text from a heart contact: each floats up and fades, over and over while
+   they're on. Transforms and opacity only. */
+.bobo-heart {
+  position: absolute;
+  pointer-events: none;
+  fill: #ff5c8a;
+  opacity: 0;
+  animation: bobo-heart-float 3.5s ease-out infinite;
+}
+
+@keyframes bobo-heart-float {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  15% {
+    opacity: 0.95;
+    transform: translateY(-8px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48px) scale(0.9) rotate(-8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bobo-heart {
+    animation: none;
+    opacity: 0.9;
+  }
+}
+
 .bobo-phones {
   transform-box: view-box;
   opacity: 0;
@@ -348,6 +429,40 @@ textarea {
   transform-origin: 50% 100%;
   transform: scaleY(0.08);
   will-change: transform;
+}
+
+/* What he says, as plain text right above him: fades and rises in, and out again. */
+.bobo-caption {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  /* Readable over the blurred cover behind home, without a box. */
+  text-shadow:
+    0 2px 10px rgb(0 0 0 / 0.85),
+    0 0 2px rgb(0 0 0 / 0.9);
+  transition:
+    opacity 200ms ease,
+    transform 300ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.bobo-caption-open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.bobo-caption-waiting {
+  animation: bobo-caption-wait 1.2s ease-in-out infinite;
+}
+
+@keyframes bobo-caption-wait {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }
 
 .bobo-z {
@@ -382,6 +497,26 @@ textarea {
 /* The music groove: dip down to one side, back up, dip down to the other, back up; two
    beats of the song. Bobo.tsx changes the sizes and the side at every loop (a bounce, a
    sway or a nod), always at the top, where every move looks the same. */
+@keyframes bobo-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes bobo-ponder {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-3deg);
+  }
+}
+
 @keyframes bobo-breathe {
   0%,
   100% {
@@ -409,13 +544,19 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .bobo-alert,
   .bobo-happy,
+  .bobo-listening-voice,
+  .bobo-thinking,
+  .bobo-caption-waiting,
   .bobo-grooving,
   .bobo-sleepy,
+  .bobo-worried,
+  .bobo-spin,
   .bobo-z {
     animation: none;
   }
 
-  .bobo-gaze {
+  .bobo-gaze,
+  .bobo-caption {
     transition: none;
   }
 }

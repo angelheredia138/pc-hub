@@ -123,6 +123,53 @@ export interface PcState {
   power: PcPower;
   /** Null until an agent that knows about clips has connected. */
   clips: PcClips | null;
+  /** Talking to Bobo. Missing or null until an agent that can listen has connected. */
+  bobo?: PcBobo | null;
+}
+
+/** Listening for "Bobo" on the PC's mic, and the moment in progress. */
+export interface PcBobo {
+  isEnabled: boolean;
+  /** The PC's mic is open and listening for his name right now. */
+  isListening: boolean;
+  /** Why it isn't listening although turned on. */
+  problem: string | null;
+  /** The latest time someone talked to Bobo, while it's worth showing. */
+  moment: PcBoboMoment | null;
+}
+
+/** Where a moment of talking to Bobo is. */
+export type PcBoboPhase = "listening" | "thinking" | "reply";
+
+/** One time someone talked to Bobo, from his name to his answer. */
+export interface PcBoboMoment {
+  /** The same for every phase of one moment. */
+  id: string;
+  phase: PcBoboPhase;
+  /** What was heard, without his name; once known. */
+  heard: string | null;
+  /** His answer, with "reply". */
+  reply: string | null;
+  /** False for a failure or "I didn't catch that". */
+  isOk: boolean;
+  /** For "texts from …": newest first. */
+  texts: PcBoboText[] | null;
+  /** "Go home", "go to settings": the hub page to open with this answer, once. */
+  navigate?: "home" | "settings" | "music" | null;
+  /** False when Bobo says the answer (or it needs no words): no caption. */
+  caption?: boolean;
+  /** When this phase began (ISO 8601). */
+  at: string;
+}
+
+/** A text in Bobo's answer to "texts from …". */
+export interface PcBoboText {
+  from: string;
+  group: string | null;
+  body: string;
+  /** ISO 8601. */
+  receivedAt: string;
+  photoUrl: string | null;
 }
 
 /** A message on the PC event stream. */

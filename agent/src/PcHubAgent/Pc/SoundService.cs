@@ -53,7 +53,12 @@ public sealed class SoundService : ISoundControl, IDisposable
     public void Play(string name)
     {
         var ring = name == SoundNames.Ring;
-        var file = ring ? Options.Ring : Options.Text;
+        var file = name switch
+        {
+            SoundNames.Ring => Options.Ring,
+            SoundNames.Listen => Options.Listen,
+            _ => Options.Text
+        };
         if (string.IsNullOrWhiteSpace(file))
         {
             // Turned off in the agent's settings.

@@ -1,4 +1,4 @@
-import type { PointerEvent } from "react";
+import { useState, type PointerEvent } from "react";
 import { useClock } from "../../hooks/useClock";
 import { DiscordHealthDot } from "../discord/DiscordHealthDot";
 import { MissedTextsBadge } from "../phone/MissedTextsBadge";
@@ -7,6 +7,9 @@ import { formatClock } from "../../utils/clock";
 import { swallowNextClick } from "../../utils/swallowClick";
 import { Clock, SmallClock } from "./ClockWeather";
 import { Bobo } from "../bobo/Bobo";
+import { BoboCaption } from "../bobo/BoboCaption";
+import { usePc } from "../../hooks/usePc";
+import type { PcBoboMoment } from "../../models/pc";
 import { CoverBackdrop } from "./CoverBackdrop";
 import type { BoboMood } from "../../utils/bobo";
 
@@ -23,6 +26,8 @@ interface AmbientScreenProps {
   track: AmbientTrack | null;
   /** Bobo's mood, or null when he's turned off. */
   boboMood: BoboMood | null;
+  /** Hearts around Bobo (a text from a heart contact). */
+  boboHearts?: boolean;
   /**
    * Whether the background while a song plays is its blurred cover (Settings › Theme ›
    * Background with music, the same choice as home); otherwise the theme (tinted, if
@@ -50,11 +55,13 @@ interface AmbientScreenProps {
 export function AmbientScreen({
   track,
   boboMood,
+  boboHearts = false,
   coverBackground,
   boboListening,
   onWake,
   onOpenMissed,
 }: AmbientScreenProps) {
+  const pc = usePc();
   const wake = () => {
     swallowNextClick();
     onWake();
@@ -81,6 +88,9 @@ export function AmbientScreen({
             track={track}
             mood={boboMood}
             listening={boboListening}
+            hearts={boboHearts}
+            moment={pc.bobo?.moment ?? null}
+            onOpenTexts={onOpenMissed}
           />
         ) : track ? (
           <NowPlayingAmbient track={track} />
@@ -107,21 +117,38 @@ function BoboAmbient({
   track,
   mood,
   listening,
+  hearts,
+  moment,
+  onOpenTexts,
 }: {
   track: AmbientTrack | null;
   mood: BoboMood;
   listening: boolean;
+  hearts: boolean;
+  moment: PcBoboMoment | null;
+  onOpenTexts: () => void;
 }) {
+  // The clock steps aside while his caption needs its room.
+  const [needsClock, setNeedsClock] = useState(false);
   return (
     <>
-      <div className="absolute left-1/2 top-5 -translate-x-1/2">
+      {/* The clock steps aside when his caption needs the room. */}
+      <div
+        className={`absolute left-1/2 top-5 -translate-x-1/2 transition-opacity duration-300 ${moment && needsClock ? "opacity-0" : ""}`}
+      >
         <SmallClock />
       </div>
 
       {/* Centred on the screen, not above the song: low enough that his headphones clear
           the clock, high enough to clear the song along the bottom. */}
       <div className="flex h-full items-center justify-center pt-4">
-        <Bobo mood={mood} size={track ? 250 : 290} listening={listening} />
+        <div className="relative">
+          <Bobo mood={mood} size={track ? 250 : 290} listening={listening} hearts={hearts} />
+          {/* What he says, over his headphones. A tap on its texts opens them; anywhere else wakes home. */}
+          <div onPointerDown={(e) => moment?.texts?.length && e.stopPropagation()}>
+            <BoboCaption moment={moment} onOpenTexts={onOpenTexts} withPhones={listening} onNeedsClockRoom={setNeedsClock} />
+          </div>
+        </div>
       </div>
 
       {track && (

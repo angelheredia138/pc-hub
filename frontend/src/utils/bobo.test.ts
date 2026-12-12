@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PcClip } from "../models/pc";
 import {
+  emoteFor,
   clipJustSaved,
   easeBars,
   eyePath,
@@ -11,6 +12,7 @@ import {
   bopTransform,
   bopVoice,
   isNight,
+  isHeartSender,
   pickMood,
   type BoboMoodInputs,
 } from "./bobo";
@@ -62,6 +64,18 @@ describe("pickMood", () => {
     expect(pickMood(inputs({ isRinging: true, isNoticing: true, battery: 5, isPlaying: true }))).toBe("alert");
   });
 
+  it("listens, then thinks, when talked to: below a call, above a toast and music", () => {
+    expect(pickMood(inputs({ voice: "listening", isNoticing: true, isPlaying: true }))).toBe("listening");
+    expect(pickMood(inputs({ voice: "thinking", isNoticing: true, battery: 5 }))).toBe("thinking");
+    expect(pickMood(inputs({ voice: "listening", isRinging: true }))).toBe("alert");
+    expect(pickMood(inputs({ voice: null, isPlaying: true }))).toBe("music");
+  });
+
+  it("looks worried when he couldn't do it: above music, below a call", () => {
+    expect(pickMood(inputs({ voice: "worried", isPlaying: true, isNoticing: true }))).toBe("worried");
+    expect(pickMood(inputs({ voice: "worried", isRinging: true }))).toBe("alert");
+  });
+
   it("puts a saved clip above a new toast", () => {
     expect(pickMood(inputs({ isHappy: true, isNoticing: true }))).toBe("happy");
   });
@@ -70,9 +84,10 @@ describe("pickMood", () => {
     expect(pickMood(inputs({ isNoticing: true, battery: 10 }))).toBe("notice");
   });
 
-  it("puts a low battery above music", () => {
-    expect(pickMood(inputs({ battery: 20, isPlaying: true }))).toBe("droopy");
-    expect(pickMood(inputs({ battery: 21, isPlaying: true }))).toBe("music");
+  it("puts music above a low battery", () => {
+    expect(pickMood(inputs({ battery: 20, isPlaying: true }))).toBe("music");
+    expect(pickMood(inputs({ battery: 20, isPlaying: false }))).toBe("droopy");
+    expect(pickMood(inputs({ battery: 21, isPlaying: false }))).toBe("idle");
   });
 
   it("ignores an unknown battery", () => {
@@ -297,5 +312,39 @@ describe("bop", () => {
 
   it("is a transform standing a little tall", () => {
     expect(bopTransform(BOP_REST)).toBe("translate(0%, -4%) rotate(0deg)");
+  });
+});
+
+describe("isHeartSender", () => {
+  it("matches a contact's name as whole words of the sender, case ignored", () => {
+    expect(isHeartSender("Sam Lee", ["sam"])).toBe(true);
+    expect(isHeartSender("SAM 💕", ["Sam"])).toBe(true);
+    expect(isHeartSender("Sam Lee", ["sam lee"])).toBe(true);
+  });
+
+  it("doesn't match part of a word, another name or no contacts", () => {
+    expect(isHeartSender("Samantha", ["sam"])).toBe(false);
+    expect(isHeartSender("Alex", ["sam"])).toBe(false);
+    expect(isHeartSender("Sam", [])).toBe(false);
+    expect(isHeartSender("Sam", undefined)).toBe(false);
+    expect(isHeartSender("Sam", ["  "])).toBe(false);
+  });
+});
+
+describe("emoteFor", () => {
+  it("gives each feeling its kaomoji face and keeps plain eyes otherwise", () => {
+    expect(emoteFor("happy")).toBe("joy");
+    expect(emoteFor("worried")).toBe("cry");
+    expect(emoteFor("confused")).toBe("confused");
+    expect(emoteFor("music")).toBe("music");
+    expect(emoteFor("droopy")).toBe("sob");
+    expect(emoteFor("idle")).toBeNull();
+    expect(emoteFor("listening")).toBeNull();
+  });
+
+  it("shows love for a heart contact's text, except over a call or a command", () => {
+    expect(emoteFor("music", true)).toBe("love");
+    expect(emoteFor("alert", true)).toBeNull();
+    expect(emoteFor("listening", true)).toBeNull();
   });
 });

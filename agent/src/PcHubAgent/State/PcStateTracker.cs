@@ -16,6 +16,7 @@ public class PcStateTracker
     private MediaStateDto? Media;
     private DisplayStateDto? Display;
     private ClipsStateDto? Clips;
+    private BoboStateDto? Bobo;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PcStateTracker"/> class.
@@ -36,7 +37,7 @@ public class PcStateTracker
     {
         lock (Sequence.Gate)
         {
-            return new PcStateDto(Audio, Media, Display, Clips);
+            return new PcStateDto(Audio, Media, Display, Clips, Bobo);
         }
     }
 
@@ -116,6 +117,26 @@ public class PcStateTracker
 
             Clips = clips;
             Sink.Publish(new ClipsStateEvent(Sequence.Next(), clips));
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Replaces the voice section, emitting an event if it changed.
+    /// </summary>
+    /// <param name="bobo">The new state.</param>
+    /// <returns>True if it changed.</returns>
+    public bool SetBobo(BoboStateDto? bobo)
+    {
+        lock (Sequence.Gate)
+        {
+            if (Equals(Bobo, bobo))
+            {
+                return false;
+            }
+
+            Bobo = bobo;
+            Sink.Publish(new BoboStateEvent(Sequence.Next(), bobo));
             return true;
         }
     }

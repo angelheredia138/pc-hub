@@ -22,6 +22,13 @@ public interface ISessionManager
     SpotifyTokenResponse? GetTokens(string sessionId);
 
     /// <summary>
+    /// The most recently used session, for work the hub does on its own (voice commands)
+    /// rather than for a request carrying a cookie. Null when nobody is signed in.
+    /// </summary>
+    /// <returns>The session id, or null.</returns>
+    string? LatestSessionId();
+
+    /// <summary>
     /// Updates the stored tokens for an existing session (e.g., after a token refresh).
     /// </summary>
     /// <param name="sessionId">The session identifier.</param>

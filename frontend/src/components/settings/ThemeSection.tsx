@@ -1,7 +1,10 @@
-import { Check } from "lucide-react";
+import { Check, Heart, X } from "lucide-react";
 import { useSettings } from "../../context/SettingsContext";
 import { AMBIENT_CHOICES, THEMES } from "../../utils/themes";
 import { Toggle } from "./Toggle";
+import { usePc } from "../../hooks/usePc";
+import { usePhone } from "../../hooks/usePhone";
+import { boboListenDetail } from "../../utils/boboVoice";
 
 /** What the home background does while a song plays. */
 type MusicBackground = "theme" | "tint" | "cover";
@@ -28,6 +31,14 @@ const MUSIC_BACKGROUND_HINTS: Record<MusicBackground, string> = {
 export function ThemeSection() {
   const { settings, update } = useSettings();
   const musicBackground: MusicBackground = settings.coverBackground ? "cover" : settings.albumTint ? "tint" : "theme";
+  const pc = usePc();
+  const listenDetail = boboListenDetail(settings.boboVoice !== false, pc.bobo, pc.isLive);
+  const { missed } = usePhone();
+  const hearts = settings.heartContacts ?? [];
+  // Recent one-to-one senders to pick from, so nobody types a name on the hub.
+  const senders = [...new Set(missed.filter((m) => m.kind === "text" && !m.group).map((m) => m.title.trim()))]
+    .filter((name) => name && !hearts.some((h) => h.toLowerCase() === name.toLowerCase()))
+    .slice(0, 6);
 
   return (
     <div className="flex flex-col gap-5">
@@ -123,6 +134,71 @@ export function ThemeSection() {
           </div>
         </div>
       )}
+
+      <div className="flex items-center justify-between gap-4 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+        <div className="min-w-0">
+          <p className="font-semibold text-white">Listen for “Bobo”</p>
+          <p className="text-sm text-gray-400">{listenDetail}</p>
+        </div>
+        <Toggle
+          checked={settings.boboVoice !== false}
+          onChange={(boboVoice) => void update({ ...settings, boboVoice })}
+          label="Listen for Bobo"
+        />
+      </div>
+
+      <div className="flex items-center justify-between gap-4 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+        <div className="min-w-0">
+          <p className="font-semibold text-white">Bobo talks</p>
+          <p className="text-sm text-gray-400">Answers out loud on the PC; off: every answer shows as text</p>
+        </div>
+        <Toggle
+          checked={settings.boboTalks !== false}
+          onChange={(boboTalks) => void update({ ...settings, boboTalks })}
+          label="Bobo talks"
+        />
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+        <div className="min-w-0">
+          <p className="font-semibold text-white">Hearts for texts from</p>
+          <p className="text-sm text-gray-400">
+            {hearts.length > 0
+              ? "A text from them makes hearts float around Bobo."
+              : senders.length > 0
+                ? "Tap someone who texted lately."
+                : "Pick from people who texted lately: none right now."}
+          </p>
+        </div>
+        {(hearts.length > 0 || senders.length > 0) && (
+          <div className="flex flex-wrap gap-2">
+            {hearts.map((name) => (
+              <button
+                key={`h-${name}`}
+                onClick={() => void update({ ...settings, heartContacts: hearts.filter((h) => h !== name) })}
+                aria-label={`Stop hearts for ${name}`}
+                className="flex h-10 items-center gap-1.5 rounded-full bg-pink-500/25 px-3 text-sm font-semibold text-pink-100 ring-1 ring-pink-400/50 focus:outline-none focus:ring-2 focus:ring-accent"
+              >
+                <Heart size={14} className="fill-pink-400 text-pink-400" />
+                {name}
+                <X size={14} className="text-pink-200/70" />
+              </button>
+            ))}
+            {hearts.length < 5 &&
+              senders.map((name) => (
+                <button
+                  key={`s-${name}`}
+                  onClick={() => void update({ ...settings, heartContacts: [...hearts, name] })}
+                  aria-label={`Hearts for ${name}`}
+                  className="flex h-10 items-center gap-1.5 rounded-full bg-black/30 px-3 text-sm text-gray-300 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-accent"
+                >
+                  <Heart size={14} />
+                  {name}
+                </button>
+              ))}
+          </div>
+        )}
+      </div>
 
       <div className="flex items-center justify-between gap-4 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
         <div className="min-w-0">

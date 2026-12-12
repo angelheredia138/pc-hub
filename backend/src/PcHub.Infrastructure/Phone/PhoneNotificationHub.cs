@@ -176,6 +176,28 @@ public sealed class PhoneNotificationHub : IPhoneNotificationHub
     }
 
     /// <inheritdoc />
+    public int? Battery
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return CurrentBattery();
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<MissedText> MissedTexts()
+    {
+        lock (Gate)
+        {
+            ForgetExpired();
+            return Missed.ToArray();
+        }
+    }
+
+    /// <inheritdoc />
     public IPhoneEventSubscription Subscribe()
     {
         var subscription = new Subscription(this);

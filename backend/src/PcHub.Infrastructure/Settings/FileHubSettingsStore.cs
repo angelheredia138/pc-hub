@@ -114,6 +114,15 @@ public sealed partial class FileHubSettingsStore : IHubSettingsStore
             Tiles = tiles,
             AmbientMinutes = ambient,
             PcSounds = settings.PcSounds,
+            BoboVoice = settings.BoboVoice,
+            BoboTalks = settings.BoboTalks,
+            HeartContacts = (settings.HeartContacts ?? [])
+                .Select(name => name?.Trim() ?? string.Empty)
+                .Where(name => name.Length > 0)
+                .Select(name => name.Length > 60 ? name[..60] : name)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(HubSettings.MaxHeartContacts)
+                .ToList(),
         };
     }
 

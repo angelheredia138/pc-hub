@@ -9,6 +9,7 @@ using PcHub.Infrastructure.Phone;
 using PcHub.Infrastructure.Services;
 using PcHub.Infrastructure.Session;
 using PcHub.Infrastructure.Settings;
+using PcHub.Infrastructure.Voice;
 
 namespace PcHub.Infrastructure;
 
@@ -73,6 +74,9 @@ public static class DependencyInjection
         services.AddHttpClient<ISpotifyPlaylistService, SpotifyPlaylistService>()
             .AddStandardResilienceHandler();
 
+        services.AddHttpClient<ISpotifyCatalogService, SpotifyCatalogService>()
+            .AddStandardResilienceHandler();
+
         // Weather for the home screen. Off until a location is configured.
         services.AddOptions<WeatherOptions>()
             .Bind(configuration.GetSection(WeatherOptions.SectionName))
@@ -125,6 +129,12 @@ public static class DependencyInjection
 
         // Tells the PC to send its music levels while a screen watches them.
         services.AddHostedService<PcLevelsWatcher>();
+
+        // Talking to Bobo: the PC hears and transcribes, the Pi understands and acts.
+        services.AddSingleton<IHubSpotifyToken, HubSpotifyToken>();
+        services.AddSingleton<VoiceHistory>();
+        services.AddScoped<VoiceCommandRunner>();
+        services.AddHostedService<BoboVoiceService>();
 
         return services;
     }

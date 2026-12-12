@@ -8,6 +8,7 @@ using PcHubAgent.Pc;
 using PcHubAgent.Rpc;
 using PcHubAgent.State;
 using PcHubAgent.Transport;
+using PcHubAgent.Voice;
 using Microsoft.AspNetCore.DataProtection;
 
 // The logon task starts the agent with an arbitrary working directory, so configuration
@@ -67,6 +68,11 @@ if (args.Contains("--hear-levels", StringComparer.OrdinalIgnoreCase))
     return await HearLevelsCommand.RunAsync(args);
 }
 
+if (args.Contains("--hear-bobo", StringComparer.OrdinalIgnoreCase))
+{
+    return await HearBoboCommand.RunAsync(args);
+}
+
 if (args.Contains("--list-outputs", StringComparer.OrdinalIgnoreCase))
 {
     builder.Services.AddOptions<AudioOptions>()
@@ -108,6 +114,8 @@ builder.Services.AddOptions<SoundOptions>()
     .Bind(builder.Configuration.GetSection(SoundOptions.SectionName));
 builder.Services.AddOptions<LevelsOptions>()
     .Bind(builder.Configuration.GetSection(LevelsOptions.SectionName));
+builder.Services.AddOptions<VoiceOptions>()
+    .Bind(builder.Configuration.GetSection(VoiceOptions.SectionName));
 
 builder.Services.AddSingleton<AgentEventBus>();
 builder.Services.AddSingleton<IAgentEventSink>(provider => provider.GetRequiredService<AgentEventBus>());
@@ -159,6 +167,15 @@ builder.Services.AddSingleton(provider => new ClipBoard(
 builder.Services.AddSingleton<ClipLink>();
 builder.Services.AddSingleton<IClipCommands>(provider => provider.GetRequiredService<ClipLink>());
 builder.Services.AddHostedService<LocalBridge>();
+
+// Bobo's ears: the wake word on the headset mic, Whisper for the command, and the
+// allowlist of apps and sites "open …" may start.
+builder.Services.AddSingleton<VoiceListener>();
+builder.Services.AddSingleton<IVoiceControl>(provider => provider.GetRequiredService<VoiceListener>());
+builder.Services.AddHostedService(provider => provider.GetRequiredService<VoiceListener>());
+builder.Services.AddSingleton<IAppLauncher, ShellAppLauncher>();
+builder.Services.AddSingleton<IBoboSpeaker, BoboSpeaker>();
+builder.Services.AddSingleton<VoiceCommandHandler>();
 
 using var host = builder.Build();
 await host.RunAsync();
